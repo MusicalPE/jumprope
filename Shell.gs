@@ -9,7 +9,7 @@
  * 배포 설정: 다음 사용자로 실행 = 나, 액세스 권한 = 모든 사용자
  *************************************************************/
 
-const SHELL_VERSION = 9;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)
+const SHELL_VERSION = 10;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌
 const APP_URL = 'https://musicalpe.github.io/jumprope/';
 const BETA_URL = 'https://musicalpe.github.io/jumprope/beta/';
 
@@ -250,6 +250,11 @@ function natCollector_() {
   cache.put('nat_collector', url, 21600);
   return url;
 }
+// 선생님 줄: 0번 (담임 5-1-0, 전담 0-0-0 · 0-0-1 …)
+function isTeacherRow_(r) {
+  const t = function (v) { return String(v == null ? '' : v).trim(); };
+  return t(r[3]) === '0' || (t(r[1]) === '0' && t(r[2]) === '0') || t(r[1]) === '선생님';
+}
 function natReportToday(app) {
   const c = extraRaw_().nat || {};
   if (!c.on || !c.key) return { skipped: 'off' };
@@ -270,16 +275,17 @@ function natReportToday(app) {
       v[2] = Math.max(v[2], Number(rc[i][9]) || 0);   // 5판: 그날 한 번에 최고 연속
     }
     const rows = [], byGrade = {};
+    let kids = 0;
     for (let i = 1; i < st.length; i++) {
-      const sid = String(st[i][0]).trim(), g = String(st[i][1] || '').trim();
-      if (g) byGrade[g] = (byGrade[g] || 0) + 1;
+      const sid = String(st[i][0]).trim(), g = String(st[i][1] == null ? '' : st[i][1]).trim(), t = isTeacherRow_(st[i]);
+      if (!t) { kids++; if (g) byGrade[g] = (byGrade[g] || 0) + 1; }   // 10판: 등록 학생 수에는 선생님(0번)을 넣지 않음
       const v = per[sid];
-      if (v && v[0] > 0) rows.push([hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10), natMask_(st[i][4]), g, v[0], Math.min(v[1], v[0]), Math.min(v[2], v[0])]);
+      if (v && v[0] > 0) rows.push([hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10), natMask_(st[i][4]), t ? '선생님' : g, v[0], Math.min(v[1], v[0]), Math.min(v[2], v[0])]);
     }
     if (!rows.length) return { skipped: 'empty' };
     const payload = {
       key: c.key, name: c.showName ? (c.name || '') : '', showName: !!c.showName, schoolName: c.name || '',
-      registered: st.length - 1, registeredByGrade: byGrade, app: String(app || '').slice(0, 20),
+      registered: kids, registeredByGrade: byGrade, app: String(app || '').slice(0, 20),
       days: [{ date: today, students: rows }]
     };
     const res = UrlFetchApp.fetch(natCollector_(), { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ fn: 'report', args: [payload] }), muteHttpExceptions: true, followRedirects: true });
@@ -733,7 +739,7 @@ function getStudentsSummary() {
   for (let i = 1; i < students.length; i++) {
     const id = String(students[i][0]).trim();
     if (totals[id]) {
-      result.push({ id, name: students[i][4], grade: students[i][1], cls: students[i][2], total: totals[id], byType: byType[id] || {} });
+      result.push({ id, name: students[i][4], grade: students[i][1], cls: students[i][2], number: students[i][3], total: totals[id], byType: byType[id] || {} });   // 10판: 번호(0번 = 선생님)
     }
   }
   result.sort((a, b) => b.total - a.total);
@@ -1620,6 +1626,7 @@ function liteOpenRoom(token, room, meta) {
   const m = { at: Date.now() };
   ['g', 'c', 'max'].forEach(function (k) { m[k] = Math.max(0, Math.min(60, Math.round(Number(meta && meta[k]) || 0))); });
   if (meta && typeof meta.list === 'string' && /^[0-9,:\-]{0,200}$/.test(meta.list)) m.list = meta.list;
+  if (meta && typeof meta.tc === 'string' && /^[0-9,\-]{0,200}$/.test(meta.tc)) m.tc = meta.tc;   // 10판: 선생님 자리(0번)가 있는 반 "5-1,0-0"
   const owner = Utilities.getUuid().replace(/-/g, '');
   const put = {};
   put[liteKey_(room, 'own')] = owner;

@@ -105,7 +105,7 @@ with sync_playwright() as p:
     dc, d1 = ctx(phone=True)
     d1.goto(surl.replace('https://musicalpe.github.io', ROOT)); d1.wait_for_selector('#btnCam')
     src = d1.content()
-    check('판정기 1.3.9: ls=cloud:공간 을 받아들이고 다리로 보냄', "const VER='1.3.9'" in src and "/^cloud:[A-Za-z0-9_-]{8,64}$/.test(v)" in src and "bridge.js')).rpc(shell.slice(6)" in src)
+    check('판정기: ls=cloud:공간 을 받아들이고 다리로 보냄', "const VER='1.5.0'" in src and "/^cloud:[A-Za-z0-9_-]{8,64}$/.test(v)" in src and "bridge.js')).rpc(shell.slice(6)" in src)
     inf = d1.evaluate("([sid,room])=>" + BR + ".then(m=>m.rpc(sid,'liteInfo',[room])).catch(e=>({__err:String(e.message||e)}))", [sid, room])
     check('학생 기기: 방 정보 (liteInfo) — 로그인 없이(익명)', inf.get('meta') and inf['ctl']['ph'] == 'open' and inf['taken'] == [], str(inf)[:140])
     snd = d1.evaluate("([sid,room])=>" + BR + ".then(m=>m.rpc(sid,'liteSend',[room,'devaaaa0001',{g:4,c:1,n:1,cnt:0,best:0,st:'ready'},true]))", [sid, room])

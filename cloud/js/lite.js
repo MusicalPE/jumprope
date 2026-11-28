@@ -50,6 +50,7 @@ export async function openRoom(sid, room, meta) {
   const m = { at: now() };
   ['g', 'c', 'max'].forEach((k) => { m[k] = Math.max(0, Math.min(60, Math.round(Number(meta && meta[k]) || 0))); });
   if (meta && typeof meta.list === 'string' && /^[0-9,:\-]{0,200}$/.test(meta.list)) m.list = meta.list;
+  if (meta && typeof meta.tc === 'string' && /^[0-9,\-]{0,200}$/.test(meta.tc)) m.tc = meta.tc;   // 선생님 자리(0번)가 있는 반 "5-1,0-0"
   try { await fb.rt('PATCH', R(sid, room), { own: uid, meta: JSON.stringify(m), ctl: '{"ph":"open"}' }); }
   catch (e) { if (denied(e)) throw new Error('방을 열지 못했어요. 다른 기기에서 연 방이에요.'); throw e; }
   mine(sid, room);
