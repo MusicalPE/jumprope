@@ -4494,42 +4494,82 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   const today = function(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const now = function(){ const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   let pick = '';   // 지금 고른 선생님 id
+  // 점퍼스 3: 구글로 로그인한 선생님 = 내 줄 (extra.tlink {계정: 학생 줄 id}). 주인은 다른 선생님 기록도 넣고 등록도 함, 다른 선생님은 내 기록만
+  const CL = (window.JRCLOUD && window.JRCLOUD.me) ? window.JRCLOUD.me() : null;
   function load(){
-    Promise.all([rpc('getAllStudents', [token]), rpc('getJumpTypes').catch(function(){ return []; }), rpc('getCameraSettingsAdmin', [token]).catch(function(){ return null; })]).then(function(r){
-      const all = r[0] || [], ts = all.filter(jrIsT), types = r[1] || [], cam = r[2];
+    Promise.all([rpc('getAllStudents', [token]), rpc('getJumpTypes').catch(function(){ return []; }), rpc('getCameraSettingsAdmin', [token]).catch(function(){ return null; }), CL ? rpc('getExtraSettingsAdmin', [token]).catch(function(){ return {}; }) : Promise.resolve({})]).then(function(r){
+      const all = r[0] || [], ts = all.filter(jrIsT), types = r[1] || [], cam = r[2], link = Object.assign({}, (r[3] && r[3].tlink) || {});
       ts.sort(function(a, b){ return (jrIsPE(a) ? 1 : 0) - (jrIsPE(b) ? 1 : 0) || (Number(a.grade) || 0) - (Number(b.grade) || 0) || (Number(a.cls) || 0) - (Number(b.cls) || 0) || (Number(a.number) || 0) - (Number(b.number) || 0); });
-      // 등록 칸: 어느 반 선생님인지 (담임은 그 반 0번, 전담은 0학년 0반)
+      const byId = {}; ts.forEach(function(x){ byId[String(x.id)] = x; });
+      const mine = CL ? byId[String(link[CL.uid] || '')] || null : null;
+      const linked = {}; Object.keys(link).forEach(function(u){ if (byId[String(link[u])]) linked[String(link[u])] = u; });
+      const canOthers = !CL || CL.owner;   // 다른 선생님 기록 넣기 · 등록
+      // 등록 칸: 어느 반 선생님인지 (담임은 그 반 0번, 그 밖은 0학년 0반)
       const cls = {}; all.forEach(function(x){ if (!jrIsT(x) && Number(x.grade) > 0) cls[x.grade + '-' + x.cls] = { g: x.grade, c: x.cls }; });
       const taken = {}; ts.forEach(function(x){ if (!jrIsPE(x)) taken[x.grade + '-' + x.cls] = x.name; });
       const ck = Object.keys(cls).sort(function(a, b){ return a.localeCompare(b, 'ko', { numeric: true }); });
-      const guess = ts.length ? '' : ((NAT.contact && NAT.contact().teacher) || '');
+      const clsSel = function(id){ return '<select id="' + id + '">' + ck.map(function(k){ const c = cls[k]; return '<option value="' + esc(k) + '"' + (taken[k] ? ' disabled' : '') + '>' + esc(c.g) + '학년 ' + esc(c.c) + '반 담임' + (taken[k] ? ' (' + esc(taken[k]) + ' 선생님)' : '') + '</option>'; }).join('') + '<option value="0-0">반 없음 (전담·교장·교감 등)</option></select>'; };
+      const guess = CL ? '' : (ts.length ? '' : ((NAT.contact && NAT.contact().teacher) || ''));
       const addHtml = '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">' +
         '<label style="flex:1; min-width:140px; max-width:240px; margin:0;">선생님 이름 <input id="tchName" maxlength="20" value="' + esc(guess) + '" placeholder="예: 김햇살"></label>' +
-        '<label style="flex:1; min-width:150px; max-width:240px; margin:0;">어느 반 <select id="tchCls">' + ck.map(function(k){ const c = cls[k]; return '<option value="' + esc(k) + '"' + (taken[k] ? ' disabled' : '') + '>' + esc(c.g) + '학년 ' + esc(c.c) + '반 담임' + (taken[k] ? ' (' + esc(taken[k]) + ' 선생님)' : '') + '</option>'; }).join('') + '<option value="0-0">전담 · 반 없음</option></select></label>' +
+        '<label style="flex:1; min-width:150px; max-width:260px; margin:0;">어느 반 ' + clsSel('tchCls') + '</label>' +
         '<button type="button" id="tchAdd">선생님으로 등록</button></div>' +
-        '<p class="hint">학생 관리 목록에 <b>그 반 0번</b>으로 들어가요 (5학년 1반 담임이면 5-1-0, 전담이면 0-0-0 · 0-0-1 …). 이름을 바꾸거나 빼는 것도 학생 관리에서 해요.</p>';
+        '<p class="hint">학생 관리 목록에 <b>그 반 0번</b>으로 들어가요 (5학년 1반 담임이면 5-1-0, 반이 없으면 0-0-0 · 0-0-1 …). 이름을 바꾸거나 빼는 것도 학생 관리에서 해요.' + (CL ? ' 등록한 선생님이 나중에 구글로 들어오면 이 줄을 골라 자기 줄로 이어요.' : '') + '</p>';
+      function reg(nm, k){   // 선생님 줄 만들기 → id
+        if (!nm) return Promise.reject(new Error('선생님 이름을 넣어 주세요.'));
+        if (!k) return Promise.reject(new Error('어느 반 선생님인지 골라 주세요.'));
+        const p = k.split('-'); let n = 0;
+        if (k === '0-0') { const used = {}; ts.filter(jrIsPE).forEach(function(x){ used[Number(x.number) || 0] = 1; }); while (used[n]) n++; }
+        else if (taken[k]) return Promise.reject(new Error('그 반에는 이미 ' + taken[k] + ' 선생님이 있어요.'));
+        const pw = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(function(b){ return b % 10; }).join('');   // 선생님 줄은 학생 비밀번호를 쓰지 않음
+        return rpc('addStudent', [token, Number(p[0]) || 0, Number(p[1]) || 0, n, nm, pw]).then(function(res){ if (!res || !res.id) throw new Error('등록하지 못했어요.'); return res.id; });
+      }
+      function linkMe(id){   // 이 계정 = 이 줄
+        const t = {}; Object.keys(link).forEach(function(u){ if (byId[String(link[u])] && String(link[u]) !== String(id)) t[u] = link[u]; }); t[CL.uid] = String(id);
+        return rpc('setExtraSettings', [token, { tlink: t }]).then(function(res){ if (!res || res.ok === false) throw new Error((res && res.message) || '잇지 못했어요.'); });
+      }
+      const fail = function(e){ msg.textContent = (e && e.message) || String(e); };
       function bindAdd(){
+        if (!$('tchAdd')) return;
         $('tchAdd').onclick = function(){
-          const nm = $('tchName').value.trim(), k = $('tchCls').value; if (!nm) { msg.textContent = '선생님 이름을 넣어 주세요.'; return; }
-          if (!k) { msg.textContent = '어느 반 선생님인지 골라 주세요.'; return; }
-          const p = k.split('-'); let n = 0;
-          if (k === '0-0') { const used = {}; ts.filter(jrIsPE).forEach(function(x){ used[Number(x.number) || 0] = 1; }); while (used[n]) n++; }
-          else if (taken[k]) { msg.textContent = '그 반에는 이미 ' + taken[k] + ' 선생님이 있어요.'; return; }
-          if (ts.some(function(x){ return String(x.name).trim() === nm && x.grade + '-' + x.cls === k; })) { msg.textContent = '이미 등록된 선생님이에요.'; return; }
-          const pw = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(function(b){ return b % 10; }).join('');   // 선생님 줄은 학생 비밀번호를 쓰지 않음
+          const nm = $('tchName').value.trim(), k = $('tchCls').value;
+          if (nm && ts.some(function(x){ return String(x.name).trim() === nm && x.grade + '-' + x.cls === k; })) { msg.textContent = '이미 등록된 선생님이에요.'; return; }
           msg.textContent = '등록하는 중…';
-          rpc('addStudent', [token, Number(p[0]) || 0, Number(p[1]) || 0, n, nm, pw]).then(function(res){ msg.textContent = '등록했어요. 이제 뛴 기록을 넣어 보세요!'; if (res && res.id) pick = res.id; load(); }).catch(function(e){ msg.textContent = '등록하지 못했어요: ' + (e.message || e); });
+          reg(nm, k).then(function(id){ msg.textContent = '등록했어요. 이제 뛴 기록을 넣어 보세요!'; pick = id; load(); }).catch(fail);
         };
       }
-      if (!ts.length) { box.innerHTML = addHtml; bindAdd(); return; }
-      const t = ts.filter(function(x){ return String(x.id) === String(pick); })[0] || ts[0]; pick = t.id;
-      box.innerHTML = (ts.length > 1 ? '<label style="max-width:320px; margin:0 0 10px;">누가 뛰었나요 <select id="tchWho">' + ts.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(jrTLabel(x)) + '</option>'; }).join('') + '</select></label>' : '') +
+      // 점퍼스 3: 아직 내 줄이 없으면 '나로 시작하기'
+      let start = '';
+      if (CL && !mine) {
+        const free = ts.filter(function(x){ return !linked[String(x.id)]; });
+        start = '<div style="border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px;"><p style="margin:0 0 10px;"><b>나도 뛰기 시작하기</b> · 구글 계정과 내 선생님 줄을 이어 둬요. 한 번만 하면 돼요.</p>' +
+          '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;"><label style="flex:1; min-width:140px; max-width:240px; margin:0;">내 이름 <input id="tchMeName" maxlength="20" value="' + esc(CL.name || '') + '"></label>' +
+          '<label style="flex:1; min-width:150px; max-width:260px; margin:0;">어느 반 ' + clsSel('tchMeCls') + '</label><button type="button" id="tchMeAdd">나로 등록</button></div>' +
+          (free.length ? '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:12px;"><label style="flex:1; min-width:200px; max-width:320px; margin:0;">이미 등록된 줄이 나예요 <select id="tchMeOld">' + free.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(x.name) + ' · ' + esc(jrTLabel(x)) + '</option>'; }).join('') + '</select></label><button type="button" class="btn-outline" id="tchMeLink">이 줄과 잇기</button></div>' : '') +
+          '</div>';
+      }
+      function bindStart(){
+        if ($('tchMeAdd')) $('tchMeAdd').onclick = function(){
+          const nm = $('tchMeName').value.trim(), k = $('tchMeCls').value; msg.textContent = '등록하는 중…';
+          reg(nm, k).then(function(id){ pick = id; return linkMe(id); }).then(function(){ msg.textContent = '내 줄을 만들었어요. 이제 뛴 기록을 넣어 보세요!'; load(); }).catch(fail);
+        };
+        if ($('tchMeLink')) $('tchMeLink').onclick = function(){
+          const id = $('tchMeOld').value; msg.textContent = '잇는 중…';
+          linkMe(id).then(function(){ pick = id; msg.textContent = '이었어요. 이제 이 줄이 내 기록이에요.'; load(); }).catch(fail);
+        };
+      }
+      const list = canOthers ? ts : (mine ? [mine] : []);   // 기록을 넣을 수 있는 선생님
+      if (!list.length) { box.innerHTML = start + (canOthers ? (CL ? '<details' + (start ? '' : ' open') + '><summary style="cursor:pointer; font-weight:700;">다른 선생님 등록하기</summary><div style="margin-top:10px;">' + addHtml + '</div></details>' : addHtml) : ''); bindStart(); bindAdd(); return; }
+      const t = list.filter(function(x){ return String(x.id) === String(pick); })[0] || mine || list[0]; pick = t.id;
+      const meTag = function(x){ return mine && x === mine ? ' (나)' : ''; };
+      box.innerHTML = start + (list.length > 1 ? '<label style="max-width:320px; margin:0 0 10px;">누가 뛰었나요 <select id="tchWho">' + list.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + ' · ' + esc(jrTLabel(x)) + meTag(x) + '</option>'; }).join('') + '</select></label>' : '') +
         '<p style="margin:0 0 10px;"><b>' + esc(t.name) + '</b> ' + esc(jrTLabel(t)) + ' · 오늘 <b class="mono" id="tchToday">…</b>회 · 이번 달 <b class="mono" id="tchMonth">…</b>회</p>' +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;"><label style="flex:1; min-width:140px; margin:0;">줄넘기 종류 <select id="tchType">' + types.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
         '<label style="width:130px; margin:0;">횟수 <input type="number" id="tchCnt" min="1" max="5000" inputmode="numeric"></label></div>' +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" id="tchSave">기록 넣기</button>' + (cam && cam.enabled ? '<button type="button" class="btn-outline" id="tchCam">카메라로 뛰기</button>' : '') + '</div>' +
         '<p class="hint">손으로 넣은 선생님 기록은 승인 없이 바로 들어가요.' + (cam && cam.enabled ? ' 카메라로 뛰면 판정기 창이 열리고, 끝나면 선생님 기록으로 저장돼요.' : '') + ' 점프 Live 수업 방을 열 때 <b>선생님도 함께 뛰기</b>를 켜면 아이들과 같이 뛸 수 있어요.</p>' +
-        '<details style="margin-top:14px;"><summary style="cursor:pointer; font-weight:700;">선생님 더 등록하기</summary><div style="margin-top:10px;">' + addHtml + '</div></details>';
+        (canOthers ? '<details style="margin-top:14px;"><summary style="cursor:pointer; font-weight:700;">' + (CL ? '다른 선생님 등록하기' : '선생님 더 등록하기') + '</summary><div style="margin-top:10px;">' + addHtml + '</div></details>' : '');
+      bindStart();
       bindAdd();
       if ($('tchWho')) $('tchWho').onchange = function(){ pick = this.value; load(); };
       rpc('getStudentRecordsForAdmin', [token, t.id]).then(function(res){

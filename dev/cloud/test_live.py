@@ -55,6 +55,7 @@ with sync_playwright() as p:
     studs = t.evaluate("tok=>window.JRCLOUD.call('getAllStudents',[tok])", tok)
     ids = {x['name']: x['id'] for x in studs}
     check('준비: 공간 · 학생 3명', len(ids) == 3, sid)
+    t.evaluate("tok=>window.JRCLOUD.call('addStudent',[tok,4,1,0,'최담임','123456'])", tok)   # 4학년 1반 담임 선생님 (0번)
     t.evaluate("tok=>window.JRCLOUD.call('setCameraSettings',[tok,{enabled:true}]).catch(e=>String(e))", tok)
     main(t); t.click('#navQr'); t.wait_for_selector('#qrOverlay .qr-url'); link = t.text_content('#qrOverlay .qr-url').strip(); t.keyboard.press('Escape')
 
@@ -95,6 +96,8 @@ with sync_playwright() as p:
     # ---------- 3. 큰 화면(monitor.html): 비밀번호 없이 명단 → 방 열기 ----------
     m.wait_for_function("document.getElementById('clsChips') && document.getElementById('clsChips').children.length>0", timeout=20000)
     check('큰 화면: 비밀번호 없이 명단을 가져옴 (4-1 · 4-2)', m.locator('#clsChips .chip').count() == 2 and m.is_hidden('#pwRow'), m.inner_text('#appInfo')[:50])
+    check('큰 화면: 선생님도 함께 뛰기 (처음엔 꺼짐)', m.is_visible('#tchOn') and not m.is_checked('#tchOn') and '최담임' in m.inner_text('#tchInfo'), m.inner_text('#tchInfo'))
+    m.check('#tchOn')
     m.click('#btnOpen'); m.wait_for_selector('#qrUrl', state='visible', timeout=15000); m.wait_for_function("document.getElementById('qrUrl').textContent.length>10")
     surl = m.inner_text('#qrUrl').strip(); room = re.search(r'room=([^&]+)', surl).group(1)
     check('방 열림 · 학생 QR 주소에 ls=cloud:공간', ('ls=' + urllib.parse.quote('cloud:' + sid, safe='')) in surl and len(room) >= 20, surl[-80:])
@@ -108,6 +111,8 @@ with sync_playwright() as p:
     check('판정기: ls=cloud:공간 을 받아들이고 다리로 보냄', "const VER='1.5.0'" in src and "/^cloud:[A-Za-z0-9_-]{8,64}$/.test(v)" in src and "bridge.js')).rpc(shell.slice(6)" in src)
     inf = d1.evaluate("([sid,room])=>" + BR + ".then(m=>m.rpc(sid,'liteInfo',[room])).catch(e=>({__err:String(e.message||e)}))", [sid, room])
     check('학생 기기: 방 정보 (liteInfo) — 로그인 없이(익명)', inf.get('meta') and inf['ctl']['ph'] == 'open' and inf['taken'] == [], str(inf)[:140])
+    check('방 정보에 선생님 자리 (tc 4-1)', inf['meta'].get('tc') == '4-1', str(inf.get('meta')))
+    check('큰 화면: 4-1 선생님 칸', m.locator('[data-k="4-1-0"] .no.t').count() == 1)
     snd = d1.evaluate("([sid,room])=>" + BR + ".then(m=>m.rpc(sid,'liteSend',[room,'devaaaa0001',{g:4,c:1,n:1,cnt:0,best:0,st:'ready'},true]))", [sid, room])
     check('학생 기기: 내 상태 보내고 신호 받음 (liteSend)', snd.get('ctl', {}).get('ph') == 'open' and snd.get('meta', {}).get('g') is not None and abs(snd['t'] - d1.evaluate("Date.now()")) < 5000, str(snd)[:120])
     m.wait_for_timeout(3500)

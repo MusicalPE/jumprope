@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.3.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.4.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1017,4 +1017,6 @@ async function migrateFromSheet(btn) {
     (r.nat ? ' 전국 현황판은 같은 학교로 이어져요. 시트판은 이제 쓰지 않고 그대로 두면 됩니다 — 시트판에서 전국 현황판 참여나 승인 절차를 끄지 마세요(끄면 현황판에 쌓인 우리 학교 기록이 지난 달들까지 모두 지워져요).' : ''), 'ok');
 }
 
-window.JRCLOUD = { call, cameraApi, entry: () => entry().catch(viewFail), adminLogin, spacePage, setupPage, fail: viewFail, version: CLOUD_VERSION, adminToken };
+// 3.4.0 선생님도 뛰기: 로그인한 선생님 (내 줄 잇기 · 주인은 다른 선생님 기록도)
+const me = () => (S.user && isTeacher() && S.space ? { uid: S.user.uid, name: S.user.name || '', owner: S.space.owner === S.user.uid } : null);
+window.JRCLOUD = { call, cameraApi, entry: () => entry().catch(viewFail), adminLogin, spacePage, setupPage, fail: viewFail, version: CLOUD_VERSION, adminToken, me };
