@@ -819,7 +819,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1__vTZLMSWahHYGn47N
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.10.0', requiredShell: 1, latestShell: 9, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.11.0', requiredShell: 1, latestShell: 9, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -1064,8 +1064,9 @@ const NAT = {
   },
   meta: function(students, admin){
     const byGrade = {};
-    (students || []).forEach(function(s){ const g = String(s.grade || '').trim(); if (g) byGrade[g] = (byGrade[g] || 0) + 1; });
-    const m = { key: this.cfg.key, name: this.cfg.showName ? (this.cfg.name || '') : '', showName: !!this.cfg.showName, schoolName: this.cfg.name || '', registered: (students || []).length, registeredByGrade: byGrade, app: APP.version };
+    const kids = (students || []).filter(function(s){ return !jrIsT(s); });   // 등록 학생 수(1인당 평균·참여율)에는 선생님을 넣지 않음
+    kids.forEach(function(s){ const g = String(s.grade || '').trim(); if (g) byGrade[g] = (byGrade[g] || 0) + 1; });
+    const m = { key: this.cfg.key, name: this.cfg.showName ? (this.cfg.name || '') : '', showName: !!this.cfg.showName, schoolName: this.cfg.name || '', registered: kids.length, registeredByGrade: byGrade, app: APP.version };
     if (admin) { const ct = this.contact(); if (ct.teacher) { m.teacher = ct.teacher; m.contact = ct.contact || ''; } }
     return m;
   },
@@ -1215,10 +1216,14 @@ const LEVELS = {
    바뀔 글자에는 data-our="{our} 급수" 처럼 표시해 두고, 학생 목록을 불러온 뒤 applyOurLabel() 로 한꺼번에 바꿈 */
 // 클럽판에서 부르는 이름 (관리자 기본 설정에서 클럽 / 도장 / 직접 입력)
 function unitWord(v){ v = String(v == null ? '' : v).replace(/[<>&"']/g, '').trim().slice(0, 8); return v || '클럽'; }
+/* 2.11.0 선생님도 뛰기: 학생 명단에서 학년 칸이 '선생님'인 사람이 선생님 (반·번호는 비움).
+   기록은 우리 반·클럽 합계와 여행에 더하고, 순위에는 이름 옆에 '선생님'으로. 메인 화면의 기록 넣기 칸에는 안 나옴 */
+const TEACHER_G = '선생님';
+function jrIsT(s){ return !!s && String(s.grade == null ? '' : s.grade).trim() === TEACHER_G; }
 function ourLabel(list){
   return '우리 ' + unitWord(APP.unit);   // 클럽판: 반·학년이 섞여도 늘 "우리 클럽(도장·직접 입력)"
   const classes = {}, grades = {};
-  (list || []).forEach(function(s){ const g = String(s.grade == null ? '' : s.grade).trim().replace(/학년$/, ''); classes[g + '-' + String(s.cls == null ? '' : s.cls).trim()] = 1; grades[g] = 1; });
+  (list || []).filter(function(s){ return !jrIsT(s); }).forEach(function(s){ const g = String(s.grade == null ? '' : s.grade).trim().replace(/학년$/, ''); classes[g + '-' + String(s.cls == null ? '' : s.cls).trim()] = 1; grades[g] = 1; });
   const gs = Object.keys(grades);
   if (Object.keys(classes).length <= 1) return '우리 반';
   if (gs.length === 1 && gs[0]) return '우리 ' + gs[0] + '학년';
@@ -1638,6 +1643,7 @@ document.addEventListener('DOMContentLoaded', function(){
       <button type="button" data-tab="levels"><span class="ico"></span>급수 인증<span class="new-dot feat-new" data-new="levels">NEW</span></button>
       <button type="button" data-tab="certs"><span class="ico"></span>인증서 · 상장<span class="new-dot feat-new" data-new="certs">NEW</span></button>
       <button type="button" data-tab="journey"><span class="ico"></span>우리 반 여행<span class="new-dot feat-new" data-new="journey">NEW</span></button>
+      <button type="button" data-tab="teacher"><span class="ico"></span>선생님도 뛰기<span class="new-dot feat-new" data-new="teacher">NEW</span></button>
       <button type="button" data-tab="live"><span class="ico"></span>점프 Live</button>
       <button type="button" data-tab="theme"><span class="ico"></span>테마 · 색상</button>
       <button type="button" data-tab="security"><span class="ico"></span>비밀번호 · 초기화</button>
@@ -1980,6 +1986,15 @@ document.addEventListener('DOMContentLoaded', function(){
       <p class="hint">급수 인증서는 학생마다 <b>지금 딴 급수</b> 한 장씩, 전국 현황판 상장은 그 달 <b>기록실</b>에 오른 우리 클럽·학생(전국 1~3등, 우리 클럽 안 1~3등)에게 나옵니다. 인쇄 창에서 "PDF로 저장"을 고르면 파일로 받을 수 있어요.</p>
     </div>
     <div id="certPreview" class="cert-preview"></div>
+    </section>
+
+    <section class="tab-pane" data-tab="teacher">
+    <div class="card">
+      <h2>선생님도 뛰기</h2>
+      <p class="hint" style="margin-top:0;">선생님이 뛴 줄넘기도 기록해요. <b>우리 반 합계 · 국토 대장정 · 전국 현황판의 클럽 합계</b>에 함께 더해지고, 순위에는 이름 옆에 <b>선생님</b>으로 나와요. 메인 화면의 기록 넣기 칸에는 나오지 않아요.</p>
+      <div id="tchBox"><p class="hint">불러오는 중…</p></div>
+      <p id="tchMsg" class="hint" style="font-weight:700;"></p>
+    </div>
     </section>
 
     <section class="tab-pane" data-tab="journey">
@@ -2396,7 +2411,7 @@ google.script.run.withSuccessHandler(function(list){
   APP.ourLabel = ourLabel(list); applyOurLabel();   // 우리 반 / 우리 N학년 / 우리 클럽
   setTimeout(ME.restore, 0);   // 이 기기에 기억한 내 이름 (학년 목록을 채운 뒤)
   const numCmp = (a, b) => (Number(a) || 99) - (Number(b) || 99) || String(a).localeCompare(String(b), 'ko');   // 1학년, 2학년 … 순서대로
-  const grades = [...new Set(list.map(s => s.grade))].sort(numCmp);
+  const grades = [...new Set(list.filter(s => !jrIsT(s)).map(s => s.grade))].sort(numCmp);   // 선생님은 기록 넣기 칸에 안 나옴 (관리자 메뉴 '선생님도 뛰기'에서)
   const gradeSelect = document.getElementById('gradeSelect');
   grades.forEach(g => {
     const opt = document.createElement('option');
@@ -2424,7 +2439,7 @@ google.script.run.withSuccessHandler(function(list){
       Array.prototype.forEach.call(dist.querySelectorAll('button.lv-pick'), function(x){ x.classList.toggle('on', x === b && open !== lv); });
       if (open === lv) { open = null; who.style.display = 'none'; return; }
       open = lv;
-      who.innerHTML = '<b>' + esc(LEVELS.label(lv)) + '</b> · ' + by[lv].map(function(st){ return '<span>' + esc(st.grade) + '-' + esc(st.cls) + ' ' + esc(st.name) + '</span>'; }).join('');
+      who.innerHTML = '<b>' + esc(LEVELS.label(lv)) + '</b> · ' + by[lv].map(function(st){ return '<span>' + (jrIsT(st) ? '선생님' : esc(st.grade) + '-' + esc(st.cls)) + ' ' + esc(st.name) + '</span>'; }).join('');
       who.style.display = '';
     });
     document.getElementById('levelCard').style.display = '';
@@ -2663,7 +2678,7 @@ function drawChart(summary) {
   if (summaryCache.types.indexOf(prev) !== -1) filterSel.value = prev;
   // 학년·반 고르기: 반이 둘 이상일 때만 (학생이 많으면 막대가 너무 촘촘해서). 학년을 고르면 반 고르기가 켜져요. 고른 것은 이 기기에 기억
   const gs = {}, cs = {};
-  summaryCache.list.forEach(function(s){ const g = String(s.grade || '').trim(), c = String(s.cls || '').trim(); if (!g) return; gs[g] = 1; (cs[g] = cs[g] || {})[c] = 1; });
+  summaryCache.list.forEach(function(s){ const g = String(s.grade || '').trim(), c = String(s.cls || '').trim(); if (!g || jrIsT(s)) return; gs[g] = 1; (cs[g] = cs[g] || {})[c] = 1; });
   const num = function(a, b){ return (Number(a) || 99) - (Number(b) || 99) || String(a).localeCompare(String(b)); };
   CHART_G.grades = Object.keys(gs).sort(num);
   CHART_G.classes = {}; CHART_G.grades.forEach(function(g){ CHART_G.classes[g] = Object.keys(cs[g]).sort(num); });
@@ -2715,7 +2730,7 @@ const TBL = { sort: 'cnt', q: '' };
 function tableList() {
   const filter = document.getElementById('chartTypeFilter').value;
   let list = summaryCache.list.slice();
-  if (CHART_G.multi && CHART_G.g) list = list.filter(function(s){ return String(s.grade || '').trim() === CHART_G.g && (!CHART_G.c || String(s.cls || '').trim() === CHART_G.c); });
+  if (CHART_G.multi && CHART_G.g) list = list.filter(function(s){ return jrIsT(s) || (String(s.grade || '').trim() === CHART_G.g && (!CHART_G.c || String(s.cls || '').trim() === CHART_G.c)); });   // 선생님은 어느 반을 골라도 함께
   const val = function(s){ return filter ? (s.byType[filter] || 0) : s.total; };
   if (filter) list = list.filter(function(s){ return val(s) > 0; });
   return { list: list, filter: filter, val: val };
@@ -2738,7 +2753,7 @@ function tableOpen() {
 }
 function tableRender() {
   const T = tableList(), types = summaryCache.types, f = T.filter;
-  const multi = new Set(T.list.map(function(s){ return String(s.grade) + '-' + String(s.cls); })).size > 1;
+  const multi = new Set(T.list.filter(function(s){ return !jrIsT(s); }).map(function(s){ return String(s.grade) + '-' + String(s.cls); })).size > 1;
   const cols = f ? [] : types.filter(function(t){ return T.list.some(function(s){ return (s.byType[t] || 0) > 0; }); });
   const showCols = cols.length > 1 && cols.length <= 4;   // 종류가 2~4개면 종류별 칸도 보여 줌
   let rows = T.list.slice().sort(function(a, b){ return T.val(b) - T.val(a) || String(a.name).localeCompare(String(b.name), 'ko'); });
@@ -2753,7 +2768,7 @@ function tableRender() {
   document.getElementById('tblBody').innerHTML = shown.map(function(s){
     const v = T.val(s);
     return '<tr class="' + (rank[s.id] <= 3 && v > 0 ? 'top' : '') + '"><td class="rk">' + rank[s.id] + '</td>' +
-      '<td class="l nm"><a href="#" data-id="' + tEsc(s.id) + '">' + tEsc(s.name) + '</a>' + (multi ? '<small>' + tEsc(s.grade) + '-' + tEsc(s.cls) + '</small>' : '') + '</td>' +
+      '<td class="l nm"><a href="#" data-id="' + tEsc(s.id) + '">' + tEsc(s.name) + '</a>' + (jrIsT(s) ? '<small>선생님</small>' : multi ? '<small>' + tEsc(s.grade) + '-' + tEsc(s.cls) + '</small>' : '') + '</td>' +
       (showCols ? cols.map(function(t){ const n = s.byType[t] || 0; return '<td class="tc' + (n ? '' : ' z') + '">' + (n ? n.toLocaleString() : '—') + '</td>'; }).join('') : '') +
       '<td class="sum">' + v.toLocaleString() + '<i style="width:' + Math.round(v / top * 100) + '%"></i></td></tr>';
   }).join('') || '<tr><td colspan="9" class="l" style="color:var(--muted);text-align:center;padding:20px">찾는 학생이 없어요</td></tr>';
@@ -2767,7 +2782,7 @@ function renderChart() {
   const types = summaryCache.types;
   const filter = document.getElementById('chartTypeFilter').value;
   let list = summaryCache.list.slice();
-  if (CHART_G.multi && CHART_G.g) list = list.filter(function(s){ return String(s.grade || '').trim() === CHART_G.g && (!CHART_G.c || String(s.cls || '').trim() === CHART_G.c); });
+  if (CHART_G.multi && CHART_G.g) list = list.filter(function(s){ return jrIsT(s) || (String(s.grade || '').trim() === CHART_G.g && (!CHART_G.c || String(s.cls || '').trim() === CHART_G.c)); });   // 선생님은 어느 반을 골라도 함께
   let datasets;
 
   if (filter) {
@@ -2827,7 +2842,7 @@ function renderChart() {
   barChartInstance = new Chart(ctx, {
     type: 'bar',
     plugins: [totalLabels],
-    data: { labels: list.map(function(s){ return s.name; }), datasets: datasets },
+    data: { labels: list.map(function(s){ return jrIsT(s) ? s.name + ' 선생님' : s.name; }), datasets: datasets },
     options: {
       responsive: true,
       maintainAspectRatio: !WIDE_MQ.matches,   // 넓은 PC 화면에서는 칸 높이에 맞춤
@@ -2905,7 +2920,7 @@ function handleResult(detail) {
 
 function render(detail) {
   document.getElementById('pageTitle').textContent =
-    detail.info.grade + '학년 ' + detail.info.cls + '반 ' + detail.info.name + ' 학생';
+    (jrIsT(detail.info) ? detail.info.name + ' 선생님' : detail.info.grade + '학년 ' + detail.info.cls + '반 ' + detail.info.name + ' 학생');
   // 나의 급수 (껍데기 3판): 지금 급수 + 다음 급수 항목별 통과 여부
   if (LEVELS.supported()) LEVELS.load().then(function(){
     const me = LEVELS.of(studentId);
@@ -4215,7 +4230,7 @@ function viewStudentRecords(studentId) {
     panel.dataset.studentId = studentId;
     if (res.types) jumpTypes = res.types;
     document.getElementById('recordsPanelTitle').textContent =
-      res.info.grade + '학년 ' + res.info.cls + '반 ' + (res.info.number ? res.info.number + '번 ' : '') + res.info.name + ' 학생 기록';
+      (jrIsT(res.info) ? res.info.name + ' 선생님 기록' : res.info.grade + '학년 ' + res.info.cls + '반 ' + (res.info.number ? res.info.number + '번 ' : '') + res.info.name + ' 학생 기록');
     renderSummary(res.records);
     renderRecordsTable(res.records);
     panel.style.display = 'block';
@@ -4464,6 +4479,67 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   });
 })();
 
+/* ---- 선생님도 뛰기 (2.11.0) ---- */
+(function(){
+  const $ = function(id){ return document.getElementById(id); }, box = $('tchBox'), msg = $('tchMsg');
+  if (!box) return;
+  const esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const today = function(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const now = function(){ const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  function load(){
+    Promise.all([rpc('getAllStudents', [token]), rpc('getJumpTypes').catch(function(){ return []; }), rpc('getCameraSettingsAdmin', [token]).catch(function(){ return null; })]).then(function(r){
+      const t = (r[0] || []).filter(jrIsT)[0], types = r[1] || [], cam = r[2];
+      if (!t) {
+        const guess = (NAT.contact && NAT.contact().teacher) || '';
+        box.innerHTML = '<label style="max-width:320px;">선생님 이름 <input id="tchName" maxlength="20" value="' + esc(guess) + '" placeholder="예: 김햇살"></label>' +
+          '<button type="button" id="tchAdd">선생님으로 등록</button><p class="hint">학생 관리 목록에 학년 칸이 <b>선생님</b>인 한 줄로 들어가요. 이름을 바꾸거나 빼는 것도 학생 관리에서 해요.</p>';
+        $('tchAdd').onclick = function(){
+          const nm = $('tchName').value.trim(); if (!nm) { msg.textContent = '선생님 이름을 넣어 주세요.'; return; }
+          const pw = Array.from(crypto.getRandomValues(new Uint8Array(6))).map(function(b){ return b % 10; }).join('');   // 선생님 줄은 학생 비밀번호를 쓰지 않음
+          msg.textContent = '등록하는 중…';
+          rpc('addStudent', [token, TEACHER_G, '', '', nm, pw]).then(function(){ msg.textContent = '등록했어요. 이제 뛴 기록을 넣어 보세요!'; load(); }).catch(function(e){ msg.textContent = '등록하지 못했어요: ' + (e.message || e); });
+        };
+        return;
+      }
+      box.innerHTML = '<p style="margin:0 0 10px;"><b>' + esc(t.name) + ' 선생님</b> · 오늘 <b class="mono" id="tchToday">…</b>회 · 이번 달 <b class="mono" id="tchMonth">…</b>회</p>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;"><label style="flex:1; min-width:140px; margin:0;">줄넘기 종류 <select id="tchType">' + types.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+        '<label style="width:130px; margin:0;">횟수 <input type="number" id="tchCnt" min="1" max="5000" inputmode="numeric"></label></div>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" id="tchSave">기록 넣기</button>' + (cam && cam.enabled ? '<button type="button" class="btn-outline" id="tchCam">카메라로 뛰기</button>' : '') + '</div>' +
+        '<p class="hint">손으로 넣은 선생님 기록은 승인 없이 바로 들어가요.' + (cam && cam.enabled ? ' 카메라로 뛰면 판정기 창이 열리고, 끝나면 선생님 기록으로 저장돼요.' : '') + '</p>';
+      rpc('getStudentRecordsForAdmin', [token, t.id]).then(function(res){
+        const recs = (res && res.records) || [], d = today(), m = d.slice(0, 7);
+        const sum = function(f){ return recs.filter(function(x){ return x.status === 'approved' && f(String(x.date)); }).reduce(function(a, x){ return a + (Number(x.count) || 0); }, 0); };
+        $('tchToday').textContent = sum(function(x){ return x === d; }).toLocaleString(); $('tchMonth').textContent = sum(function(x){ return x.slice(0, 7) === m; }).toLocaleString();
+      }).catch(function(){});
+      $('tchSave').onclick = function(){
+        const cnt = Math.round(Number($('tchCnt').value)), type = $('tchType').value, b = $('tchSave');
+        if (!(cnt >= 1 && cnt <= 5000)) { msg.textContent = '횟수는 1~5000 사이로 넣어 주세요.'; return; }
+        if (!type) { msg.textContent = '줄넘기 종류를 골라 주세요.'; return; }
+        b.disabled = true; msg.textContent = '저장하는 중…';
+        rpc('addRecord', [t.id, today(), cnt, now(), type]).then(function(r){
+          if (!r || r.ok === false) throw new Error((r && r.message) || '저장하지 못했어요.');
+          if (!r.approval) return;
+          // 승인 절차가 켜져 있으면 방금 넣은 줄을 바로 승인 (선생님 기록이니까)
+          return rpc('getStudentRecordsForAdmin', [token, t.id]).then(function(res){
+            const p = ((res && res.records) || []).filter(function(x){ return x.status === 'pending' && Number(x.count) === cnt && String(x.date) === today(); }).pop();
+            if (p) return rpc('approveRecord', [token, p.recordId]);
+          });
+        }).then(function(){ b.disabled = false; $('tchCnt').value = ''; msg.textContent = cnt.toLocaleString() + '회를 넣었어요. 아이들 화면에도 바로 보여요.'; if (NAT.active()) NAT.syncAll(token, false).catch(function(){}); load(); })
+          .catch(function(e){ b.disabled = false; msg.textContent = (e && e.message) || String(e); });
+      };
+      if ($('tchCam')) $('tchCam').onclick = function(){
+        const type = $('tchType').value, win = window.open('', '_blank');
+        rpc('issueCameraToken', [t.id, type]).then(function(r){
+          if (!r || !r.ok) { if (win) win.close(); msg.textContent = (r && r.message) || '판정기를 열지 못했어요.'; return; }
+          if (win) win.location.href = r.url; else location.href = r.url;
+          msg.textContent = '판정기 창이 열렸어요. 다 뛰고 [끝내고 기록하기]를 누르면 선생님 기록으로 들어가요.';
+        }).catch(function(e){ if (win) win.close(); msg.textContent = '판정기를 열지 못했어요: ' + (e.message || e); });
+      };
+    }).catch(function(e){ box.innerHTML = '<p class="hint">불러오지 못했어요: ' + esc(e.message || e) + '</p>'; });
+  }
+  load();
+})();
+
 /* ---- 급수 인증 ---- */
 (function(){
   const $ = function(id){ return document.getElementById(id); };
@@ -4506,7 +4582,7 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   }
   function render(keepLevel){
     const cs = classes(), cur = $('lvClass').value;
-    $('lvClass').innerHTML = cs.map(function(k){ const p = k.split('|'); return '<option value="' + esc(k) + '">' + esc(p[0]) + '학년 ' + esc(p[1]) + '반</option>'; }).join('');
+    $('lvClass').innerHTML = cs.map(function(k){ const p = k.split('|'); return '<option value="' + esc(k) + '">' + (p[0] === TEACHER_G ? '선생님' : esc(p[0]) + '학년 ' + esc(p[1]) + '반') + '</option>'; }).join('');
     if (cur && cs.indexOf(cur) >= 0) $('lvClass').value = cur;
     fillLevels(keepLevel != null ? keepLevel : commonNext());
     grid();
@@ -4607,7 +4683,7 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   }
   function classOpts(){
     const m = {}; students.forEach(function(s){ m[s.grade + '|' + s.cls] = 1; });
-    $('certClass').innerHTML = '<option value="">전체</option>' + Object.keys(m).sort(function(a, b){ return a.localeCompare(b, 'ko', { numeric: true }); }).map(function(k){ const p = k.split('|'); return '<option value="' + esc(k) + '">' + esc(p[0]) + '학년 ' + esc(p[1]) + '반</option>'; }).join('');
+    $('certClass').innerHTML = '<option value="">전체</option>' + Object.keys(m).sort(function(a, b){ return a.localeCompare(b, 'ko', { numeric: true }); }).map(function(k){ const p = k.split('|'); return '<option value="' + esc(k) + '">' + (p[0] === TEACHER_G ? '선생님' : esc(p[0]) + '학년 ' + esc(p[1]) + '반') + '</option>'; }).join('');
   }
   function levelCerts(){
     if (!LEVELS.supported()) return { html: '', msg: '급수 인증서는 클럽 껍데기 3판이 필요해요.' };
@@ -4620,7 +4696,7 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
       const L = LEVELS.table[me.level];
       pages.push(page({ cls: 'cert-level', title: '줄넘기 급수 인증서',
         badge: '<div class="cert-badge">' + LEVELS.chip(me.level) + '</div>',
-        who: esc(s.grade) + '학년 ' + esc(s.cls) + '반 <b>' + esc(s.name) + '</b>',
+        who: (jrIsT(s) ? '선생님 ' : esc(s.grade) + '학년 ' + esc(s.cls) + '반 ') + '<b>' + esc(s.name) + '</b>',
         body: '위 학생은 줄넘기 <b>' + esc(LEVELS.label(me.level)) + '</b> 급수의 모든 과제<br><span class="cert-items">' + L.items.map(function(it){ return esc(it[0]) + ' ' + esc(LEVELS.goal(it[1])); }).join(' · ') + '</span><br>를 걸리지 않고 성공하였기에 이 인증서를 드립니다.' + (me.dates[me.level] ? '<br><span class="cert-small">인증일 ' + esc(dateKo(me.dates[me.level])) + '</span>' : '') }));
     });
     return { html: pages.join(''), msg: pages.length ? pages.length + '장 (급수를 딴 학생만)' : '이 반에는 아직 급수를 딴 학생이 없어요.' };
