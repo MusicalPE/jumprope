@@ -35,8 +35,8 @@ with sync_playwright() as p:
         check(name+' 내 시트 주소', pg.get_attribute('#shupSheet','href')=='https://docs.google.com/spreadsheets/d/EMU/edit', pg.get_attribute('#shupSheet','href'))
         pg.click('#shupCopy'); pg.wait_for_timeout(800)
         clip=pg.evaluate("navigator.clipboard.readText()")
-        check(name+' 복사한 코드 = 껍데기', 'const SHELL_VERSION = 10;' in clip and 'function doPost' in clip and clip==open(os.path.dirname(os.path.abspath(__file__))+'/../'+('club/' if 'club' in CH else '')+'Shell.gs',encoding='utf-8').read(), pg.text_content('#shupMsg'))
-        check(name+' 새 판 번호 표시', pg.text_content('#shupVer')=='10판')
+        check(name+' 복사한 코드 = 껍데기', 'const SHELL_VERSION = 11;' in clip and 'function doPost' in clip and clip==open(os.path.dirname(os.path.abspath(__file__))+'/../'+('club/' if 'club' in CH else '')+'Shell.gs',encoding='utf-8').read(), pg.text_content('#shupMsg'))
+        check(name+' 새 판 번호 표시', pg.text_content('#shupVer')=='11판')
         # 복사가 막힐 때
         pg.evaluate("() => { navigator.clipboard.writeText = function(){ return Promise.reject(new Error(1)); }; }"); pg.click('#shupCopy'); pg.wait_for_timeout(500)
         sel=pg.evaluate("(function(){const t=document.getElementById('shupText');return [t.style.display, t.value.length, t.selectionEnd-t.selectionStart];})()")

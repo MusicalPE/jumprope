@@ -9,7 +9,7 @@
  * 배포 설정: 다음 사용자로 실행 = 나, 액세스 권한 = 모든 사용자
  *************************************************************/
 
-const SHELL_VERSION = 10;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌
+const SHELL_VERSION = 11;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk
 const APP_URL = 'https://musicalpe.github.io/jumprope/';
 const BETA_URL = 'https://musicalpe.github.io/jumprope/beta/';
 
@@ -68,7 +68,7 @@ function doGet(e) {
 const RPC_ALLOW_ = [
   'ping', 'getAppSettingsPublic', 'setAppSettings', 'getExtraSettings', 'setExtraSettings', 'getAllDataAdmin',
   'getDailyGoal', 'setDailyGoal', 'getJumpTypes', 'setJumpTypes', 'resetAllRecords',
-  'verifyAdminPassword', 'changeAdminPassword', 'getAllStudents', 'addStudent', 'addStudentsBulk', 'updateStudent',
+  'verifyAdminPassword', 'changeAdminPassword', 'getAllStudents', 'addStudent', 'addStudentsBulk', 'updateStudent', 'updateStudentsBulk',
   'updateStudentOrder', 'deleteStudent', 'getAllStudentsPublic', 'getStudentsSummary', 'getStudentDetailAuthed',
   'addRecord', 'getTodaySummaryPublic', 'getWeekSummaryPublic', 'getStreakSummaryPublic', 'getPendingRecordsPublic',
   'getRecentRecordsPublic', 'getPendingRecords', 'approveRecord', 'rejectRecord', 'getStudentRecordsForAdmin',
@@ -250,6 +250,8 @@ function natCollector_() {
   cache.put('nat_collector', url, 21600);
   return url;
 }
+// 11판: 명단에서 빠진 학생 — 학년 칸이 '졸업2026' · '전학2026' (기록은 학교 합계에 그대로)
+function isLeftRow_(r) { return /^(졸업|전학)/.test(String(r[1] == null ? '' : r[1]).trim()); }
 // 선생님 줄: 0번 (담임 5-1-0, 전담 0-0-0 · 0-0-1 …)
 function isTeacherRow_(r) {
   const t = function (v) { return String(v == null ? '' : v).trim(); };
@@ -277,10 +279,10 @@ function natReportToday(app) {
     const rows = [], byGrade = {};
     let kids = 0;
     for (let i = 1; i < st.length; i++) {
-      const sid = String(st[i][0]).trim(), g = String(st[i][1] == null ? '' : st[i][1]).trim(), t = isTeacherRow_(st[i]);
-      if (!t) { kids++; if (g) byGrade[g] = (byGrade[g] || 0) + 1; }   // 10판: 등록 학생 수에는 선생님(0번)을 넣지 않음
+      const sid = String(st[i][0]).trim(), g = String(st[i][1] == null ? '' : st[i][1]).trim(), t = isTeacherRow_(st[i]), left = isLeftRow_(st[i]);
+      if (!t && !left) { kids++; if (g) byGrade[g] = (byGrade[g] || 0) + 1; }   // 10판: 선생님(0번) · 11판: 졸업·전학 학생은 등록 학생 수에 넣지 않음
       const v = per[sid];
-      if (v && v[0] > 0) rows.push([hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10), natMask_(st[i][4]), t ? '선생님' : g, v[0], Math.min(v[1], v[0]), Math.min(v[2], v[0])]);
+      if (v && v[0] > 0) rows.push([hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10), natMask_(st[i][4]), t ? '선생님' : left ? '' : g, v[0], Math.min(v[1], v[0]), Math.min(v[2], v[0])]);
     }
     if (!rows.length) return { skipped: 'empty' };
     const payload = {
@@ -656,6 +658,23 @@ function updateStudent(token, id, grade, cls, number, name, password) {
     }
   }
   return { ok: false, message: '학생을 찾을 수 없습니다.' };
+}
+
+// 11판: 진급·졸업·전학을 한 번에 — list: [{id, grade, cls, number}] (이름·비밀번호·기록은 그대로)
+function updateStudentsBulk(token, list) {
+  if (!checkAdminToken_(token)) throw new Error('권한이 없습니다.');
+  const sh = getStudentsSheet_();
+  const data = sh.getDataRange().getValues();
+  const want = {};
+  (list || []).forEach(function (x) { if (x && x.id != null) want[String(x.id).trim()] = x; });
+  let n = 0;
+  for (let i = 1; i < data.length; i++) {
+    const x = want[String(data[i][0]).trim()];
+    if (!x) continue;
+    data[i][1] = x.grade; data[i][2] = x.cls; data[i][3] = x.number; n++;
+  }
+  if (n && data.length > 1) sh.getRange(2, 2, data.length - 1, 3).setValues(data.slice(1).map(function (r) { return [r[1], r[2], r[3]]; }));
+  return { ok: true, updated: n };
 }
 
 // 드래그로 변경한 순서를 저장 (orderedIds: 위에서부터 아래 순서의 학생 ID 배열)

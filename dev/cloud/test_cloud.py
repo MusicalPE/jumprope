@@ -254,7 +254,7 @@ with sync_playwright() as p:
         check('시트판에서 옮겨 오기: 학생·기록 수가 시트판과 같음', ('학생 %d명' % len(oall['students'])) in mm and ('기록 %d건' % len(oall['records'])) in mm and '설정' in mm, mm[:90])
         t.goto(APP + '?s=' + sid3); t.wait_for_selector('#recordForm'); t.wait_for_timeout(1500)
         osum = sum(r['count'] for r in oall['records'] if r['status'] == 'approved')
-        check('옮겨 온 공간: 학생 수·승인된 누적이 시트판과 같음', t.text_content('#statStudents').strip() == str(len([x for x in oall['students'] if str(x['number']) != '0' and not (str(x['grade']) == '0' and str(x['cls']) == '0')])) and num(t.text_content('#statTotal')).startswith(str(osum)), t.text_content('#statStudents') + ' / ' + num(t.text_content('#statTotal')) + ' vs ' + str(osum))
+        check('옮겨 온 공간: 학생 수·승인된 누적이 시트판과 같음', t.text_content('#statStudents').strip() == str(len([x for x in oall['students'] if str(x['number']) != '0' and not (str(x['grade']) == '0' and str(x['cls']) == '0') and not re.match(r'^(졸업|전학)', str(x['grade']))])) and num(t.text_content('#statTotal')).startswith(str(osum)), t.text_content('#statStudents') + ' / ' + num(t.text_content('#statTotal')) + ' vs ' + str(osum))
         raw3 = json.dumps({k: v for k, v in dump().items() if sid3 in k}, ensure_ascii=False)
         check('옮겨 온 뒤에도 서버에는 암호문만', not any(st['name'] in raw3 for st in oall['students']))
     except OSError:
@@ -315,6 +315,15 @@ with sync_playwright() as p:
     check('나가기: 선생님 목록·내 공간 목록에서 빠짐', 'spaces/' + sid + '/members/teacher1' not in d and sid not in ((d.get('users/teacher1') or {}).get('spaces') or {}), t.url)
     main(t2)
     check('새 주인: 학생·기록 그대로', t2.text_content('#statStudents').strip() == '3')
+    # ---------- 14. 새 학년 명단으로 바꾸기 (3.5.0) ----------
+    tot14 = num(t2.text_content('#statTotal'))
+    t2.click('#navAdmin'); t2.wait_for_selector('#adminNav'); t2.click('#adminNav button[data-tab="register"]'); t2.wait_for_selector('#promoText')
+    t2.fill('#promoText', '5\t1\t1\t김하늘\n5\t1\t2\t박준우'); t2.wait_for_function("document.getElementById('promoTable')", timeout=15000); t2.wait_for_timeout(500)
+    check('진급 미리보기: 진급 2 · 전학 1', '진급·반 바뀜 2명' in t2.inner_text('#promoPreview') and '전학 1명' in t2.inner_text('#promoPreview'), t2.inner_text('#promoPreview')[:120])
+    t2.click('#promoGo'); t2.wait_for_function("/바꿨어요/.test(document.getElementById('promoMsg').textContent)", timeout=20000)
+    main(t2)
+    check('진급 뒤: 학생 2명 · 누적 그대로', t2.text_content('#statStudents').strip() == '2' and num(t2.text_content('#statTotal')) == tot14, (t2.text_content('#statStudents'), num(t2.text_content('#statTotal')), tot14))
+    check('진급 뒤: 학년 칸 5학년만', [o for o in t2.eval_on_selector_all('#gradeSelect option', 'o=>o.map(x=>x.value)') if o] == ['5'])
     allerr = terr + serr + t2err + t3err + jerr
     check('JS 에러 없음', not allerr, str(allerr[:3]))
 print('결과:', '모두 통과' if ok else '실패 있음')
