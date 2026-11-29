@@ -318,6 +318,7 @@ with sync_playwright() as p:
     # ---------- 14. 새 학년 명단으로 바꾸기 (3.5.0) ----------
     tot14 = num(t2.text_content('#statTotal'))
     t2.click('#navAdmin'); t2.wait_for_selector('#adminNav'); t2.click('#adminNav button[data-tab="register"]'); t2.wait_for_selector('#promoText')
+    t2.check('#promoAll')
     t2.fill('#promoText', '5\t1\t1\t김하늘\n5\t1\t2\t박준우'); t2.wait_for_function("document.getElementById('promoTable')", timeout=15000); t2.wait_for_timeout(500)
     check('진급 미리보기: 진급 2 · 전학 1', '진급·반 바뀜 2명' in t2.inner_text('#promoPreview') and '전학 1명' in t2.inner_text('#promoPreview'), t2.inner_text('#promoPreview')[:120])
     t2.click('#promoGo'); t2.wait_for_function("/바꿨어요/.test(document.getElementById('promoMsg').textContent)", timeout=20000)

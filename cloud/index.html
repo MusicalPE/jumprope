@@ -1821,10 +1821,12 @@ document.addEventListener('DOMContentLoaded', function(){
 6	1	1	김하늘
 6	1	2	박준우
 5	2	1	이서연" style="width:100%; box-sizing:border-box; padding:10px 12px; margin-top:5px; border:1px solid var(--line-2); border-radius:var(--r-sm); font-family:'Consolas','Courier New',monospace; font-size:0.9em;"></textarea>
-      <label style="display:flex; gap:8px; align-items:center; margin:10px 0 0; font-weight:400;"><input type="checkbox" id="promoAll" checked style="width:auto;"> 붙여 넣은 명단이 <b>우리 학교 전체</b>예요 (명단에 없는 학생은 졸업·전학으로 빼기)</label>
+      <label style="display:flex; gap:8px; align-items:center; margin:10px 0 0; font-weight:400;"><input type="checkbox" id="promoAll" style="width:auto;"> 붙여 넣은 명단이 <b>우리 학교 전체</b>예요 (명단에 없는 학생은 졸업·전학으로 빼기)</label>
+      <p class="hint" style="margin:4px 0 0;">반별로 넣을 때는 체크를 끈 채 반마다 붙여 넣으세요. 다 넣은 뒤 아래 <b>정리하기</b>로 새 명단에 안 들어온 학생(졸업·전학)을 한 번에 빼요.</p>
       <div id="promoPreview" style="margin-top:12px;"></div>
       <button type="button" id="promoGo" disabled>바꾸기</button>
       <p id="promoMsg" class="hint"></p>
+      <div id="promoDone"></div>
     </div>
 
     <div class="card">
@@ -4181,9 +4183,64 @@ document.getElementById('promoGo').addEventListener('click', function(){
     : upd.reduce(function(p, u, i){ return p.then(function(){ msg.textContent = '바꾸는 중… ' + (i + 1) + '/' + upd.length; return rpc('updateStudent', [token, u.id, u.grade, u.cls, u.number, u.name, '']); }); }, Promise.resolve());   // 예전 껍데기: 한 명씩
   bulk.then(function(){ return fresh.length ? rpc('addStudentsBulk', [token, fresh]) : null; }).then(function(){
     msg.textContent = '바꿨어요. 진급·반 바뀜 ' + (upd.length - nGone) + '명 · 새로 등록 ' + fresh.length + '명 · 졸업·전학 ' + nGone + '명';
-    document.getElementById('promoText').value = ''; PROMO.cur = null; PROMO.pick = {}; PROMO.kind = {}; promoRender(); loadList();
+    // 반별로 넣는 중이면 이번에 들어온 학생을 기억 (다 넣은 뒤 '정리하기'가 나머지를 모아 줌). 전교생 명단이면 정리할 것이 없음
+    const whole = document.getElementById('promoAll').checked;
+    return (whole ? promoMarkSave(null) : rpc('getAllStudents', [token]).then(function(now){
+      const key = function(x){ return [x.grade, x.cls, x.number, x.name].map(function(v){ return String(v == null ? '' : v).trim(); }).join('|'); };
+      const fk = {}; fresh.forEach(function(r){ fk[key(r)] = 1; });
+      const ids = P.res.filter(function(x){ return x.s; }).map(function(x){ return x.s.id; }).concat((now || []).filter(function(x){ return fk[key(x)]; }).map(function(x){ return x.id; }));
+      return promoMarkLoad().then(function(m){ m = m || { at: new Date().toLocaleDateString('sv-SE'), ids: [] }; const set = {}; m.ids.concat(ids.map(promoP)).forEach(function(k){ set[k] = 1; }); m.ids = Object.keys(set); return promoMarkSave(m); });
+    })).then(function(){ document.getElementById('promoText').value = ''; PROMO.cur = null; PROMO.pick = {}; PROMO.kind = {}; promoRender(); promoDoneRender(); loadList(); });
   }).catch(function(e){ go.disabled = false; msg.textContent = '바꾸지 못했어요: ' + (e.message || e); });
 });
+
+// 반별로 넣는 동안 '이번에 새 명단에 들어온 학생' 표시: 설정(extra.promo = {at, ids: 학생 id 앞 8자리}), 너무 크면 이 기기에만
+function promoP(id){ return String(id).replace(/-/g, '').slice(0, 8); }
+function promoLsKey(){ return 'jr_promo|' + (APP.shellUrl || ''); }
+function promoMarkLoad(){
+  return rpc('getExtraSettingsAdmin', [token]).catch(function(){ return {}; }).then(function(ex){
+    if (ex && ex.promo && Array.isArray(ex.promo.ids)) return ex.promo;
+    try { const v = JSON.parse(localStorage.getItem(promoLsKey()) || 'null'); if (v && Array.isArray(v.ids)) return v; } catch (e) {}
+    return null;
+  });
+}
+function promoMarkSave(m){
+  try { if (m) localStorage.setItem(promoLsKey(), JSON.stringify(m)); else localStorage.removeItem(promoLsKey()); } catch (e) {}
+  if (m && JSON.stringify(m).length > 5000) return Promise.resolve();   // 학생이 아주 많으면 설정 칸이 넘치지 않게 이 기기에만
+  return rpc('setExtraSettings', [token, { promo: m || null }]).catch(function(){});
+}
+function promoDoneRender(){
+  const box = document.getElementById('promoDone'); if (!box) return;
+  promoMarkLoad().then(function(m){
+    if (!m) { box.innerHTML = ''; return; }
+    return rpc('getAllStudents', [token]).then(function(all){
+      const done = {}; m.ids.forEach(function(k){ done[k] = 1; });
+      const rest = (all || []).filter(function(s){ return !jrIsT(s) && !done[promoP(s.id)]; });
+      const lab = function(s){ return esc(s.grade) + '-' + esc(s.cls) + '-' + esc(s.number); };
+      box.innerHTML = '<div style="border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:16px;"><p style="margin:0 0 8px;"><b>반별 명단 정리하기</b> · ' + esc(m.at) + '부터 반별로 넣고 있어요. ' +
+        (rest.length ? '새 명단에 아직 안 들어온 학생이 <b>' + rest.length + '명</b> 있어요. 반을 다 넣었으면 아래에서 졸업·전학으로 한 번에 빼요.' : '지금 명단의 학생이 모두 새 명단에 들어왔어요.') + '</p>' +
+        (rest.length ? '<div class="stu-wrap"><table id="promoRest"><thead><tr><th>지금 명단</th><th>이름</th><th>어떻게</th></tr></thead><tbody>' + rest.map(function(s){
+          const k = Number(s.grade) >= 6 ? '졸업' : '전학';
+          return '<tr><td>' + lab(s) + '</td><td><b>' + esc(s.name) + '</b></td><td><select data-rest="' + escAttr_(s.id) + '">' + ['졸업', '전학', '그대로'].map(function(x){ return '<option value="' + x + '"' + (x === k ? ' selected' : '') + '>' + (x === '그대로' ? '명단에 그대로 두기' : x + ' (기록은 남김)') + '</option>'; }).join('') + '</select></td></tr>';
+        }).join('') + '</tbody></table></div>' : '') +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' + (rest.length ? '<button type="button" id="promoRestGo">정리하기</button>' : '') + '<button type="button" class="btn-outline" id="promoRestEnd">' + (rest.length ? '정리 없이 끝내기' : '끝내기') + '</button></div></div>';
+      const end = function(){ return promoMarkSave(null).then(promoDoneRender); };
+      document.getElementById('promoRestEnd').onclick = function(){ if (!rest.length || confirm('남은 학생은 그대로 두고 반별 명단 넣기를 끝낼까요?')) end(); };
+      if (document.getElementById('promoRestGo')) document.getElementById('promoRestGo').onclick = function(){
+        const y = jrSchoolYear(), upd = [];
+        rest.forEach(function(s){ const k = box.querySelector('select[data-rest="' + s.id + '"]').value; if (k !== '그대로') upd.push({ id: s.id, grade: k + y, cls: s.cls, number: s.number, name: s.name }); });
+        if (!upd.length) { end(); return; }
+        if (!confirm(upd.length + '명을 졸업·전학으로 명단에서 뺄까요?\n\n기록은 학교 합계에 그대로 남고, 학생 관리의 "졸업·전학한 학생"에서 되돌릴 수 있어요.')) return;
+        this.disabled = true; const msg = document.getElementById('promoMsg'); msg.textContent = '정리하는 중…';
+        const go = (APP.shell && APP.shell.shell >= 11) || APP.cloud
+          ? rpc('updateStudentsBulk', [token, upd.map(function(u){ return { id: u.id, grade: u.grade, cls: u.cls, number: u.number }; })])
+          : upd.reduce(function(p, u){ return p.then(function(){ return rpc('updateStudent', [token, u.id, u.grade, u.cls, u.number, u.name, '']); }); }, Promise.resolve());
+        go.then(function(){ msg.textContent = upd.length + '명을 졸업·전학으로 뺐어요. 반별 명단 넣기를 끝냈어요.'; return end(); }).then(loadList).catch(function(e){ msg.textContent = '정리하지 못했어요: ' + (e.message || e); });
+      };
+    });
+  }).catch(function(){});
+}
+document.querySelector('#adminNav button[data-tab="register"]') && document.querySelector('#adminNav button[data-tab="register"]').addEventListener('click', promoDoneRender);
 
 /* ---- 엑셀 붙여넣기 등록: 붙여넣는 즉시 표로 미리 보여주고 확인 후 등록 ---- */
 let bulkParsed = [];
