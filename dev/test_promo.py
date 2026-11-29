@@ -27,7 +27,7 @@ T0 = total()
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 1200, 'height': 900})
     ctx.route(re.compile(r'https://cdn\.jsdelivr\.net/.*'), route)
-    pg = ctx.new_page(); pg.set_default_timeout(10000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+    pg = ctx.new_page(); pg.set_default_timeout(10000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); dlg = []; pg.on('dialog', lambda d: (dlg.append(d.message), d.accept()))
     adm = APPU + '&page=admin&token=' + urllib.parse.quote(tok)
     def students_tab():
         pg.goto(adm); pg.wait_for_selector('#adminNav'); pg.click('#adminNav button[data-tab="students"]'); pg.wait_for_selector('#studentTable tbody tr'); pg.wait_for_timeout(1200)
@@ -67,7 +67,8 @@ with sync_playwright() as p:
     check('1반 넣은 뒤: 아직 안 들어온 5명', pg.locator('#promoRest tbody tr').count() == 5, pg.locator('#promoRest tbody tr').count())
     pg.fill('#promoText', '6\t2\t5\t김하늘'); pg.wait_for_function("document.getElementById('promoTable')", timeout=10000); pg.wait_for_timeout(500)
     check('같은 이름: 지난 학년이 하나 아래인 김하늘(5학년)로 맞춤', pg.input_value('select[data-pick="0"]') == k_young)
-    pg.click('#promoGo'); pg.wait_for_function("/진급·반 바뀜 1명/.test(document.getElementById('promoMsg').textContent)", timeout=20000)
+    dlg.clear(); pg.click('#promoGo'); pg.wait_for_function("/진급·반 바뀜 1명/.test(document.getElementById('promoMsg').textContent)", timeout=20000)
+    check('동명이인 확인 팝업: 새 6-2-5 김하늘 ← 지금 5-2-8 김하늘', any('동명이인 확인' in m and '새 6-2-5 김하늘  ←  지금 5-2-8 김하늘' in m for m in dlg), dlg)
     pg.wait_for_function("document.querySelectorAll('#promoRest tbody tr').length===4", timeout=15000)
     rest = sorted(pg.eval_on_selector_all('#promoRest tbody tr', 'o=>o.map(x=>x.children[1].textContent)'))
     check('2반 넣은 뒤: 남은 4명 (김하늘·박준우·이서연·정다온)', rest == sorted(['김하늘', '박준우', '이서연', '정다온']), rest)

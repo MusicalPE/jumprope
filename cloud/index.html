@@ -4172,6 +4172,9 @@ document.getElementById('promoGo').addEventListener('click', function(){
   P.gone.forEach(function(g){ if (g.kind !== '그대로') upd.push({ id: g.s.id, grade: g.kind + y, cls: g.s.cls, number: g.s.number, name: g.s.name }); });
   const fresh = P.res.filter(function(x){ return !x.s; }).map(function(x){ return x.r; });
   const nGone = P.gone.filter(function(g){ return g.kind !== '그대로'; }).length;
+  // 동명이인: 이름이 같은 학생이 여럿이면 누가 어디로 가는지 한 번 더 확인 (잘못 맞추면 기록·비밀번호가 서로 바뀜)
+  const twins = P.res.filter(function(x){ return x.cands.length > 1; });
+  if (twins.length && !confirm('동명이인 확인 (' + twins.length + '명)\n\n' + twins.map(function(x){ return '새 ' + x.r.grade + '-' + x.r.cls + '-' + x.r.number + ' ' + x.r.name + '  ←  ' + (x.s ? '지금 ' + x.s.grade + '-' + x.s.cls + '-' + x.s.number + ' ' + x.s.name : '새 학생으로 등록'); }).join('\n') + '\n\n이대로 맞으면 [확인], 고치려면 [취소] 뒤 미리보기에서 골라 주세요.')) return;
   if (!confirm('진급·반 바뀜 ' + (upd.length - nGone) + '명, 새로 등록 ' + fresh.length + '명, 졸업·전학 ' + nGone + '명으로 바꿀까요?\n\n기록은 모두 그대로 남아요.')) return;
   go.disabled = true; msg.textContent = '바꾸는 중…';
   const bulk = (APP.shell && APP.shell.shell >= 11) || APP.cloud
