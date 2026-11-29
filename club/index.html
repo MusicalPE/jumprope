@@ -4506,9 +4506,12 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
       const canOthers = !CL || CL.owner;   // 다른 선생님 기록 넣기 · 등록
       // 등록 칸: 어느 반 선생님인지 (담임은 그 반 0번, 그 밖은 0학년 0반)
       const cls = {}; all.forEach(function(x){ if (!jrIsT(x) && Number(x.grade) > 0) cls[x.grade + '-' + x.cls] = { g: x.grade, c: x.cls }; });
-      const taken = {}; ts.forEach(function(x){ if (!jrIsPE(x)) taken[x.grade + '-' + x.cls] = x.name; });
+      const taken = {}, takenId = {}; ts.forEach(function(x){ if (!jrIsPE(x)) { taken[x.grade + '-' + x.cls] = x.name; takenId[x.grade + '-' + x.cls] = String(x.id); } });
       const ck = Object.keys(cls).sort(function(a, b){ return a.localeCompare(b, 'ko', { numeric: true }); });
-      const clsSel = function(id){ return '<select id="' + id + '">' + ck.map(function(k){ const c = cls[k]; return '<option value="' + esc(k) + '"' + (taken[k] ? ' disabled' : '') + '>' + esc(c.g) + '학년 ' + esc(c.c) + '반 담임' + (taken[k] ? ' (' + esc(taken[k]) + ' 선생님)' : '') + '</option>'; }).join('') + '<option value="0-0">반 없음 (전담·교장·교감 등)</option></select>'; };
+      const clsSel = function(id, self){   // self: 고치는 선생님 (자기 반은 고를 수 있게, 지금 반을 골라 둠)
+        const cur = self ? (jrIsPE(self) ? '0-0' : self.grade + '-' + self.cls) : '';
+        const busy = function(k){ return taken[k] && !(self && takenId[k] === String(self.id)); };
+        return '<select id="' + id + '">' + ck.map(function(k){ const c = cls[k]; return '<option value="' + esc(k) + '"' + (busy(k) ? ' disabled' : '') + (k === cur ? ' selected' : '') + '>' + esc(c.g) + '학년 ' + esc(c.c) + '반 담임' + (busy(k) ? ' (' + esc(taken[k]) + ' 선생님)' : '') + '</option>'; }).join('') + '<option value="0-0"' + (cur === '0-0' ? ' selected' : '') + '>반 없음 (전담·교장·교감 등)</option></select>'; };
       const guess = CL ? '' : (ts.length ? '' : ((NAT.contact && NAT.contact().teacher) || ''));
       const addHtml = '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">' +
         '<label style="flex:1; min-width:140px; max-width:240px; margin:0;">선생님 이름 <input id="tchName" maxlength="20" value="' + esc(guess) + '" placeholder="예: 김햇살"></label>' +
@@ -4568,7 +4571,22 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
         '<label style="width:130px; margin:0;">횟수 <input type="number" id="tchCnt" min="1" max="5000" inputmode="numeric"></label></div>' +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"><button type="button" id="tchSave">기록 넣기</button>' + (cam && cam.enabled ? '<button type="button" class="btn-outline" id="tchCam">카메라로 뛰기</button>' : '') + '</div>' +
         '<p class="hint">손으로 넣은 선생님 기록은 승인 없이 바로 들어가요.' + (cam && cam.enabled ? ' 카메라로 뛰면 판정기 창이 열리고, 끝나면 선생님 기록으로 저장돼요.' : '') + ' 점프 Live 수업 방을 열 때 <b>선생님도 함께 뛰기</b>를 켜면 아이들과 같이 뛸 수 있어요.</p>' +
+        '<details style="margin-top:14px;" id="tchEditBox"><summary style="cursor:pointer; font-weight:700;">' + esc(t.name) + ' 선생님 이름·반 바꾸기</summary><div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">' +
+          '<label style="flex:1; min-width:140px; max-width:240px; margin:0;">이름 <input id="tchEdName" maxlength="20" value="' + esc(t.name) + '"></label>' +
+          '<label style="flex:1; min-width:150px; max-width:260px; margin:0;">어느 반 ' + clsSel('tchEdCls', t) + '</label><button type="button" class="btn-outline" id="tchEdSave">바꾸기</button></div>' +
+          '<p class="hint">해가 바뀌어 반이 달라져도 여기서 바꾸면 돼요. 지금까지 뛴 기록은 그대로 이어져요.</p></details>' +
         (canOthers ? '<details style="margin-top:14px;"><summary style="cursor:pointer; font-weight:700;">' + (CL ? '다른 선생님 등록하기' : '선생님 더 등록하기') + '</summary><div style="margin-top:10px;">' + addHtml + '</div></details>' : '');
+      $('tchEdSave').onclick = function(){
+        const nm = $('tchEdName').value.trim(), k = $('tchEdCls').value, p = k.split('-');
+        if (!nm) { msg.textContent = '이름을 넣어 주세요.'; return; }
+        const cur = jrIsPE(t) ? '0-0' : t.grade + '-' + t.cls; let n = Number(t.number) || 0;
+        if (k !== cur) {
+          if (k === '0-0') { const used = {}; ts.filter(function(x){ return jrIsPE(x) && x !== t; }).forEach(function(x){ used[Number(x.number) || 0] = 1; }); n = 0; while (used[n]) n++; }
+          else { if (taken[k] && takenId[k] !== String(t.id)) { msg.textContent = '그 반에는 이미 ' + taken[k] + ' 선생님이 있어요.'; return; } n = 0; }
+        }
+        msg.textContent = '바꾸는 중…';
+        rpc('updateStudent', [token, t.id, Number(p[0]) || 0, Number(p[1]) || 0, n, nm, '']).then(function(res){ if (res && res.ok === false) throw new Error(res.message || '바꾸지 못했어요.'); msg.textContent = '바꿨어요.'; load(); }).catch(fail);
+      };
       bindStart();
       bindAdd();
       if ($('tchWho')) $('tchWho').onchange = function(){ pick = this.value; load(); };
