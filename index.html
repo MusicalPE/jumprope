@@ -367,6 +367,7 @@
   #studentTable tr.dirty { background:var(--coral-tint); }
   #studentTable tr.dirty .acts button[data-action="save"] { display:inline-block; }
   #studentTable .acts button[data-action="view"], #studentTable .acts button[data-action="leave"] { background:var(--surface); color:var(--coral-dark); border:1px solid var(--line); }
+  #promoGo:disabled, #bulkAddBtn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
   #leftTable th, #leftTable td { padding:4px 4px; white-space:nowrap; }
   #leftTable th { font-size:0.82em; }
   #leftTable td input { padding:5px 7px; font-size:0.9em; border-radius:8px; }
@@ -4140,19 +4141,30 @@ function promoRender(){
   h += '<div class="stu-wrap"><table id="promoTable"><thead><tr><th>새 명단</th><th>이름</th><th>지금 명단</th><th>어떻게</th></tr></thead><tbody>';
   P.res.forEach(function(x, i){
     if (x.s && moved.indexOf(x) < 0 && !x.unsure) return;   // 그대로인 학생은 줄이지 않고 숫자로만
-    const sel = x.cands.length > 1 || x.unsure ? '<select data-pick="' + i + '">' + x.cands.map(function(c){ return '<option value="' + escAttr_(c.id) + '"' + (x.s === c ? ' selected' : '') + '>' + lab(c) + ' ' + esc(c.name) + '</option>'; }).join('') + '<option value="new"' + (!x.s ? ' selected' : '') + '>새 학생으로</option></select>' : (x.s ? lab(x.s) : '—');
+    const sel = x.cands.length > 1 ? '<span class="hint">아래 동명이인 확인에서</span>' : x.unsure ? '<select data-pick="' + i + '">' + x.cands.map(function(c){ return '<option value="' + escAttr_(c.id) + '"' + (x.s === c ? ' selected' : '') + '>' + lab(c) + ' ' + esc(c.name) + '</option>'; }).join('') + '<option value="new"' + (!x.s ? ' selected' : '') + '>새 학생으로</option></select>' : (x.s ? lab(x.s) : '—');
     h += '<tr' + (x.unsure ? ' style="background:var(--danger-tint)"' : '') + '><td>' + esc(x.r.grade) + '-' + esc(x.r.cls) + '-' + esc(x.r.number) + '</td><td><b>' + esc(x.r.name) + '</b></td><td>' + sel + '</td><td>' + (x.s ? (x.unsure ? '이름이 같은 학생이 여럿 — 골라 주세요' : '진급·반 바뀜') : '<span class="badge badge-approved">새로 등록</span>') + '</td></tr>';
   });
   P.gone.forEach(function(g){
     h += '<tr><td class="hint">새 명단에 없음</td><td><b>' + esc(g.s.name) + '</b></td><td>' + lab(g.s) + '</td><td><select data-kind="' + escAttr_(g.s.id) + '">' + ['졸업', '전학', '그대로'].map(function(k){ return '<option value="' + k + '"' + (g.kind === k ? ' selected' : '') + '>' + (k === '그대로' ? '명단에 그대로 두기' : k + ' (기록은 남김)') + '</option>'; }).join('') + '</select></td></tr>';
   });
-  box.innerHTML = h + '</tbody></table></div>';
+  h += '</tbody></table></div>';
+  // 동명이인 확인 칸: 같은 이름이 여럿이면 누가 어디로 가는지 여기서 골라 확인해야 [바꾸기]가 눌림 (잘못 맞추면 기록·비밀번호가 서로 바뀜)
+  const twins = P.res.map(function(x, i){ return { x: x, i: i }; }).filter(function(t){ return t.x.cands.length > 1; });
+  if (twins.length) {
+    h += '<div id="promoTwins" style="border:2px solid var(--coral); border-radius:14px; padding:14px; margin:14px 0 4px;"><p style="margin:0 0 10px;"><b>동명이인 확인 (' + twins.length + '명)</b> · 이름이 같은 학생이 여럿이에요. 새 반으로 가는 학생이 지금 명단의 누구인지 골라 주세요. 잘못 고르면 기록과 비밀번호가 서로 바뀌어요.</p>' +
+      twins.map(function(t){ const x = t.x; return '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0;"><span style="min-width:150px;">새 <b>' + esc(x.r.grade) + '-' + esc(x.r.cls) + '-' + esc(x.r.number) + ' ' + esc(x.r.name) + '</b></span><span>←</span><select data-pick="' + t.i + '" style="max-width:260px;">' +
+        x.cands.map(function(c){ return '<option value="' + escAttr_(c.id) + '"' + (x.s === c ? ' selected' : '') + '>지금 ' + lab(c) + ' ' + esc(c.name) + '</option>'; }).join('') + '<option value="new"' + (!x.s ? ' selected' : '') + '>새 학생으로 등록</option></select></div>'; }).join('') +
+      '<label style="display:flex; gap:8px; align-items:center; margin:12px 0 0; font-weight:700;"><input type="checkbox" id="promoTwinOk" style="width:auto;"' + (PROMO.twinOk ? ' checked' : '') + '> 동명이인을 확인했어요</label></div>';
+  }
+  box.innerHTML = h;
   const n = moved.length + fresh.length + P.gone.filter(function(g){ return g.kind !== '그대로'; }).length;
-  go.disabled = !n; go.textContent = n ? n + '명 바꾸기' : '바꿀 것이 없어요';
+  const wait = twins.length && !PROMO.twinOk;
+  go.disabled = !n || wait; go.textContent = !n ? '바꿀 것이 없어요' : wait ? '동명이인을 먼저 확인해 주세요' : n + '명 바꾸기';
 }
-document.getElementById('promoText').addEventListener('input', function(){ PROMO.pick = {}; promoRender(); });
+document.getElementById('promoText').addEventListener('input', function(){ PROMO.pick = {}; PROMO.twinOk = false; promoRender(); });
 document.getElementById('promoPreview').addEventListener('change', function(e){
-  if (e.target.dataset.pick != null) { PROMO.pick[e.target.dataset.pick] = e.target.value; promoRender(); }
+  if (e.target.id === 'promoTwinOk') { PROMO.twinOk = e.target.checked; promoRender(); }
+  else if (e.target.dataset.pick != null) { PROMO.pick[e.target.dataset.pick] = e.target.value; PROMO.twinOk = false; promoRender(); }
   else if (e.target.dataset.kind) { PROMO.kind[e.target.dataset.kind] = e.target.value; promoRender(); }
 });
 document.getElementById('promoGo').addEventListener('click', function(){
@@ -4162,9 +4174,6 @@ document.getElementById('promoGo').addEventListener('click', function(){
   P.gone.forEach(function(g){ if (g.kind !== '그대로') upd.push({ id: g.s.id, grade: g.kind + y, cls: g.s.cls, number: g.s.number, name: g.s.name }); });
   const fresh = P.res.filter(function(x){ return !x.s; }).map(function(x){ return x.r; });
   const nGone = P.gone.filter(function(g){ return g.kind !== '그대로'; }).length;
-  // 동명이인: 이름이 같은 학생이 여럿이면 누가 어디로 가는지 한 번 더 확인 (잘못 맞추면 기록·비밀번호가 서로 바뀜)
-  const twins = P.res.filter(function(x){ return x.cands.length > 1; });
-  if (twins.length && !confirm('동명이인 확인 (' + twins.length + '명)\n\n' + twins.map(function(x){ return '새 ' + x.r.grade + '-' + x.r.cls + '-' + x.r.number + ' ' + x.r.name + '  ←  ' + (x.s ? '지금 ' + x.s.grade + '-' + x.s.cls + '-' + x.s.number + ' ' + x.s.name : '새 학생으로 등록'); }).join('\n') + '\n\n이대로 맞으면 [확인], 고치려면 [취소] 뒤 미리보기에서 골라 주세요.')) return;
   if (!confirm('진급·반 바뀜 ' + (upd.length - nGone) + '명, 새로 등록 ' + fresh.length + '명, 졸업·전학 ' + nGone + '명으로 바꿀까요?\n\n기록은 모두 그대로 남아요.')) return;
   go.disabled = true; msg.textContent = '바꾸는 중…';
   const bulk = (APP.shell && APP.shell.shell >= 11) || APP.cloud
@@ -4178,7 +4187,7 @@ document.getElementById('promoGo').addEventListener('click', function(){
       const fk = {}; fresh.forEach(function(r){ fk[key(r)] = 1; });
       const ids = P.res.filter(function(x){ return x.s; }).map(function(x){ return x.s.id; }).concat((now || []).filter(function(x){ return fk[key(x)]; }).map(function(x){ return x.id; }));
       return promoMarkLoad().then(function(m){ m = m || { at: new Date().toLocaleDateString('sv-SE'), ids: [] }; const set = {}; m.ids.concat(ids.map(promoP)).forEach(function(k){ set[k] = 1; }); m.ids = Object.keys(set); return promoMarkSave(m); });
-    })).then(function(){ document.getElementById('promoText').value = ''; PROMO.cur = null; PROMO.pick = {}; PROMO.kind = {}; promoRender(); promoDoneRender(); loadList(); });
+    })).then(function(){ document.getElementById('promoText').value = ''; PROMO.cur = null; PROMO.pick = {}; PROMO.kind = {}; PROMO.twinOk = false; promoRender(); promoDoneRender(); loadList(); });
   }).catch(function(e){ go.disabled = false; msg.textContent = '바꾸지 못했어요: ' + (e.message || e); });
 });
 
