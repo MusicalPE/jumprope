@@ -156,6 +156,7 @@
   .pl .val { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.9em; white-space: nowrap; }
   .pl.me .who { color: var(--coral-dark); }
   .stars { background: linear-gradient(135deg, #FFF7E6, #FFF1EC); }
+  .stars.mine { background: var(--bg); }   /* 우리 학교 칸은 왼쪽 학교 순위와 같은 바탕 — 전국 목록과 구별되게 */
   @media (max-width: 760px) { .podiums { grid-template-columns: 1fr; } }
   /* 한 달 칸은 학교(m-l)와 학생(m-r) 두 조각 — 좁은 화면에서는 한 칸처럼 이어 붙여요 */
   .card.m-l, .card.m-r { display: flow-root; }
@@ -358,7 +359,7 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
           return '<div class="pl">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + n(x.c) + '회' + (x.cam ? ' · 📷' + n(x.cam) : '') + '</span></div>';
         }).join('') : '<p class="hint" style="margin:0;">기록 없음</p>') +
         ((m.students50 || []).length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="stu" data-m="' + m.month + '">전국 학생 ' + m.students50.length + '등까지 보기 →</button></div>' : '') + '</div>' +
-        (me ? '<div class="podium stars" id="mine-' + m.month + '">' + mineCard(m) + '</div>' : '') +
+        (me ? '<div class="podium stars mine" id="mine-' + m.month + '">' + mineCard(m) + '</div>' : '') +
         (Array.isArray(m.streaks50) ? '<div class="podium stars"><h3>🔥 며칠 연속 뛰었나 1~3등</h3>' + (m.streaks50.some(function(x){ return x.rank <= 3; }) ? m.streaks50.filter(function(x){ return x.rank <= 3; }).map(function(x){
           return '<div class="pl' + (x.pid === me ? ' me' : '') + '">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + x.run + '일 연속</span></div>';
         }).join('') : '<p class="hint" style="margin:0;">이틀 이상 이어서 뛴 친구가 없어요</p>') +

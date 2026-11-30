@@ -29,9 +29,9 @@ for(const sc of [{name:'목록에 우리 학교 있음',q:'?me=ME',inMine:true,f
   else{const rows=await p.locator('#rankModal tbody tr').count();ok(rows===50,sc.name+': 팝업 50줄('+rows+')');ok(!/영\*/.test(mt),sc.name+': 0회 학생 빠짐');
    const r4=await p.locator('#rankModal tbody tr').nth(3).innerText(),r5=await p.locator('#rankModal tbody tr').nth(4).innerText();ok(/^4/.test(r4.trim())&&/^4/.test(r5.trim()),sc.name+': 같은 횟수 같은 등수');
    ok(schoolCalls.every(s=>/pid=ME/.test(s)&&/month=2026-10/.test(s)),sc.name+': 우리 학교·그 달로 요청 '+schoolCalls.length+'번');
-   if(sc.name[0]==='목')await p.screenshot({path:'hall_modal.png'});}
+   if(sc.name[0]==='목')await p.screenshot({path:require('os').tmpdir()+'/hall_modal.png'});}
   await p.keyboard.press('Escape');await p.waitForTimeout(200);ok(await p.locator('#rankModal').count()===0,sc.name+': 팝업 닫힘');
-  if(sc.name[0]==='목')await p.screenshot({path:'hall_new.png'});
+  if(sc.name[0]==='목')await p.screenshot({path:require('os').tmpdir()+'/hall_new.png'});
  }
  // 기존: 전국 50등 팝업·달 바꾸기
  await p.locator('[data-more="stu"]').count().then(async c=>{ if(c){await p.locator('[data-more="stu"]').click();ok(await p.locator('#rankModal').count()===1,sc.name+': 전국 팝업');await p.keyboard.press('Escape');} });
