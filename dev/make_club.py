@@ -56,6 +56,9 @@ def page(s):
     s = s.replace("'jr_shell'", "'jrc_shell'")
     s = s.replace("'jr_home'", "'jrc_home'")   # 현황판·기록실의 [우리 학교]가 돌아올 곳도 학교판과 따로
     s = s.replace('Jump Earth (점퍼스)', 'Jump Earth! 클럽 리그').replace('Jump Earth(점퍼스)', 'Jump Earth! 클럽 리그')
+    # 머리 로고: 클럽판 문구가 들어간 그림으로
+    s = re.sub(r'img/jump-earth-logo\.webp\?v=2" width="\d+" height="\d+" alt="[^"]*"', 'img/jump-earth-club-logo.webp" width="1108" height="918" alt="Jump Earth! 점퍼스 · 클럽 리그 현황판"', s)
+    s = re.sub(r'img/jumpers-logo\.webp" width="\d+" height="\d+" alt="[^"]*"', 'img/jumpers-club-logo.webp" width="1029" height="932" alt="Jumpers! 점퍼스 · 클럽 리그 기록실"', s)
     # 링크 미리보기(썸네일): 클럽판 그림·이름·주소
     for x, y in [('img/og-app.jpg', 'img/og-club-app.jpg'), ('img/og-board.jpg', 'img/og-club-board.jpg'), ('img/og-hall.jpg', 'img/og-club-hall.jpg'),
                  ('content="Jump Us! 점퍼스 · 줄넘기 기록"', 'content="Jump Us! 점퍼스 클럽 · 스포츠클럽·도장 줄넘기 기록"'),
