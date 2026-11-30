@@ -93,7 +93,7 @@ def letter(path,x0,y0,x1,y1,gentle=False,fixnavy=True):
     O=Image.fromarray(o.astype('uint8'),'RGBA'); O.alpha_composite(Image.fromarray(g.astype('uint8'),'RGBA'))
     return O
 WORD=os.environ.get('WORD','us')
-BR='/home/claude/jumprope/share/brand/files/'
+BR='/home/claude/jumprope/dev/logo/src/'
 if WORD=='us':   t=letter(BR+'jump-us-logo.png',95,528,1005,745); MX=457-95; SC=720/910
 elif WORD=='jumpers': t=letter(BR+'jumpers-club-logo.png',60,528,1040,745); MX=439.5-60; SC=720/910
 else:
@@ -161,6 +161,11 @@ if PADR:
     def padarr(A,val):
         P=np.full((A.shape[0],A.shape[1]+PADR)+A.shape[2:],val,dtype=A.dtype); P[:,:A.shape[1]]=A; return P
     src=padarr(src,255); s2=padarr(s2,255); cm=padarr(cm,False); ym=padarr(ym,False); W=W+PADR
+# 줄 고리 안쪽(지구 오른쪽 위)에 남은 옅은 회색 자국 지우기
+_yy,_xx=np.mgrid[0:H,0:W]; _rgb=src[...,:3].astype(int)
+_pale=(_rgb.min(2)>170)&(_rgb.max(2)-_rgb.min(2)<40)
+_side=((_xx-546.5)**2+(_yy-510)**2>229**2)&(_xx>546.5+228*0.55)&(_yy<550)&(_yy>282)
+cm=cm&~(_pale&_side)
 tl=Image.new('RGBA',(W,H),(0,0,0,0)); tl.paste(t,(TX,TY))
 tm=np.array(tl.split()[3])>40
 allm=(cm|ym|tm).astype(np.uint8)*255
@@ -175,5 +180,7 @@ em=np.zeros((H,W,4),np.uint8); em[...,:3]=src.astype(np.uint8); em[...,3]=(cv2.G
 out.alpha_composite(Image.fromarray(em))
 yl=np.zeros((H,W,4),np.uint8); yl[...,:3]=s2.astype(np.uint8); yl[...,3]=(cv2.GaussianBlur(ym.astype(np.float32),(0,0),0.6)*255).astype(np.uint8)
 out.alpha_composite(Image.fromarray(yl)); out.alpha_composite(tl)
+if os.environ.get('EMB'):
+    E_=Image.fromarray(em); E_.save('emblem_main.png'); Image.fromarray(yl).save('emblem_marks.png')
 o=out.convert('RGB'); A=np.array(o); nz=np.where(A.min(axis=2)<250)
 o=o.crop((max(0,nz[1].min()-30),max(0,nz[0].min()-30),min(W,nz[1].max()+30),min(H,nz[0].max()+30))); o.save('st_final.png')
