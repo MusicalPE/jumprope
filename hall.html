@@ -156,12 +156,6 @@
   .pl .val { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 0.9em; white-space: nowrap; }
   .pl.me .who { color: var(--coral-dark); }
   .stars { background: linear-gradient(135deg, #FFF7E6, #FFF1EC); }
-  details.ins { margin-top: 6px; }
-  details.ins summary { cursor: pointer; font-weight: 700; color: var(--ink-2); padding: 6px 0; }
-  .ins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 8px; }
-  .ins-card { border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 10px 12px; }
-  .ins-card.me { border-color: var(--coral); background: var(--coral-tint); }
-  .ins-card b.t { display: block; margin-bottom: 4px; }
   @media (max-width: 760px) { .podiums { grid-template-columns: 1fr; } }
   /* 한 달 칸은 학교(m-l)와 학생(m-r) 두 조각 — 좁은 화면에서는 한 칸처럼 이어 붙여요 */
   .card.m-l, .card.m-r { display: flow-root; }
@@ -285,6 +279,43 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
     }).join('') : '<p class="hint" style="margin:0;">해당 학교 없음</p>') + '</div>';
   }
 
+  /* 우리 학교 1~3등 + 50등까지 보기 (다른 학교 목록은 보여 주지 않음 — 학교가 늘어도 길어지지 않게) */
+  const mineData = {};   // 달 → 우리 학교 학생 전체(수집기 ?api=school)
+  function mineRank(list){ let r = 0; return list.map(function(x, i){ r = (i > 0 && list[i - 1].c === x.c) ? r : i + 1; return Object.assign({ rank: r }, x); }); }
+  function mineLoad(month){
+    if (!mineData[month]) mineData[month] = fetch(collector + '?api=school&pid=' + encodeURIComponent(me) + '&month=' + encodeURIComponent(month), { cache: 'no-store' })
+      .then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw new Error(j.error || '');
+        const st = (j.result.students || []).filter(function(x){ return x.c > 0; }).sort(function(a, b){ return b.c - a.c; });
+        return { label: j.result.school ? j.result.school.label : '', named: j.result.school ? j.result.school.named : true, list: mineRank(st) }; });
+    return mineData[month];
+  }
+  function mineRows(list){ return list.map(function(x){ return '<div class="pl">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + '</span><span class="val">' + n(x.c) + '회' + (x.cam ? ' · 📷' + n(x.cam) : '') + '</span></div>'; }).join(''); }
+  function mineHtml(label, top, more){
+    return '<h3>🏫 우리 학교 1~3등' + (label ? ' <span class="sub">' + label + '</span>' : '') + '</h3>' + (top.length ? mineRows(top) : '<p class="hint" style="margin:0;">이 달에는 우리 학교 기록이 없어요</p>') +
+      (more ? '<div style="text-align:center;"><button type="button" class="more-btn" data-mine="1">우리 학교 50등까지 보기 →</button></div>' : '');
+  }
+  function mineCard(m){
+    const s = (m.inSchool || []).filter(function(x){ return x.pid === me; })[0];
+    if (s) return mineHtml(schHtml(s.label), mineRank(s.top).filter(function(x){ return x.rank <= 3; }), s.top.length >= 3);
+    // 받아 온 목록에 우리 학교가 없으면(학교가 아주 많을 때) 우리 학교만 따로 받아 옴
+    mineLoad(m.month).then(function(d){ const el = $('mine-' + m.month); if (el) { el.innerHTML = mineHtml(d.label ? schHtml(d.label) : '', d.list.filter(function(x){ return x.rank <= 3; }), d.list.length > 3); mineBind(m); } })
+      .catch(function(){ const el = $('mine-' + m.month); if (el) el.innerHTML = mineHtml('', [], false); });
+    return '<h3>🏫 우리 학교 1~3등</h3><p class="hint" style="margin:0;">불러오는 중…</p>';
+  }
+  function mineBind(m){
+    const el = $('mine-' + m.month), b = el && el.querySelector('[data-mine]'); if (!b) return;
+    b.addEventListener('click', function(){
+      const bg = openModal('우리 학교 순위 · 50등까지', mLabel(m.month) + ' 동안 뛴 횟수 합계', '<p class="hint">불러오는 중…</p>'), body = bg.querySelector('.modal-body');
+      mineLoad(m.month).then(function(d){
+        if (!document.body.contains(bg)) return;
+        const list = d.list.slice(0, 50);
+        body.innerHTML = list.length ? '<table><thead><tr><th>순위</th><th>이름</th><th class="num">횟수</th></tr></thead><tbody>' + list.map(function(x){
+          return '<tr><td>' + rankHtml(x.rank) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + (x.g ? ' <span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + '</td><td class="num">' + n(x.c) + '회' + (x.cam ? ' <span class="sub">📷' + n(x.cam) + '</span>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="hint">이 달에는 우리 학교 기록이 없어요.</p>';
+      }).catch(function(){ delete mineData[m.month]; if (document.body.contains(bg)) body.innerHTML = '<p class="hint">우리 학교 순위를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>'; });
+    });
+  }
+
   let collector = '', minReg = 5;
   function draw(data){
     minReg = data.minRegistered || 5;
@@ -321,20 +352,14 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
           return '<div class="pl">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + n(x.c) + '회' + (x.cam ? ' · 📷' + n(x.cam) : '') + '</span></div>';
         }).join('') : '<p class="hint" style="margin:0;">기록 없음</p>') +
         ((m.students50 || []).length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="stu" data-m="' + m.month + '">전국 학생 ' + m.students50.length + '등까지 보기 →</button></div>' : '') + '</div>' +
+        (me ? '<div class="podium stars" id="mine-' + m.month + '">' + mineCard(m) + '</div>' : '') +
         (Array.isArray(m.streaks50) ? '<div class="podium stars"><h3>🔥 며칠 연속 뛰었나 1~3등</h3>' + (m.streaks50.some(function(x){ return x.rank <= 3; }) ? m.streaks50.filter(function(x){ return x.rank <= 3; }).map(function(x){
           return '<div class="pl' + (x.pid === me ? ' me' : '') + '">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + x.run + '일 연속</span></div>';
         }).join('') : '<p class="hint" style="margin:0;">이틀 이상 이어서 뛴 친구가 없어요</p>') +
         (m.streaks50.length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="run" data-m="' + m.month + '">' + m.streaks50.length + '등까지 보기 →</button></div>' : '') + '</div>' : '') +
-        ((m.inSchool || []).length ? '<details class="ins"' + (me && m.inSchool.some(function(s){ return s.pid === me; }) ? ' open' : '') + '><summary>학교별 1~3등 보기 (' + m.inSchool.length + '개 학교)</summary><div class="ins-grid">' +
-          m.inSchool.map(function(s){
-            let r = 0;
-            return '<div class="ins-card' + (s.pid === me ? ' me' : '') + '"><b class="t' + (s.named ? '' : ' anon') + '">' + schHtml(s.label) + '</b>' + s.top.map(function(x, i){
-              r = (i > 0 && s.top[i - 1].c === x.c) ? r : i + 1;
-              return '<div class="pl">' + rankHtml(r) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + '</span><span class="val">' + n(x.c) + '회</span></div>';
-            }).join('') + '</div>';
-          }).join('') + '</div></details>' : '') +
         '</div></div>';
     }).join('') + '<p class="hint" style="text-align:center;">1인당 평균·참여율은 등록 학생 ' + (data.minRegistered || 5) + '명 이상인 학교만 순위를 매겨요.</p>';
+    if (me) months.forEach(mineBind);
     Array.prototype.forEach.call(document.querySelectorAll('[data-more]'), function(b){
       b.addEventListener('click', function(){
         const m = months.filter(function(x){ return x.month === b.dataset.m; })[0]; if (!m) return;
