@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.5.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.6.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -411,7 +411,8 @@ async function viewSpaces() {
     '<label>초대 코드로 함께하기 <input id="jcInv" maxlength="12" autocomplete="off" placeholder="초대 코드 8자"></label><div class="jc-row"><button type="button" class="btn-outline" id="jcJoin">함께하기</button><button type="button" class="btn-outline" id="jcOut">로그아웃</button></div><div id="jcM"></div>'));
   $('#jcOut').onclick = () => fb.signOut();
   $('#jcNew').onclick = () => viewCreate().catch(viewFail);
-  if (await isAdmin()) { $('#jcNew').insertAdjacentHTML('afterend', '<button type="button" class="btn-outline" id="jcCodes">가입 관리 (운영자)</button>'); $('#jcCodes').onclick = () => viewCodes().catch(viewFail); }
+  if (await isAdmin()) { $('#jcNew').insertAdjacentHTML('afterend', '<button type="button" class="btn-outline" id="jcCodes">가입 관리 (운영자)</button>'); $('#jcCodes').onclick = () => viewCodes().catch(viewFail);
+    fb.list('ownreqs').then((r) => { if (r.length && $('#jcCodes')) $('#jcCodes').textContent = '가입 관리 (운영자) · 주인 요청 ' + r.length + '건'; }).catch(() => {}); }
   $('#jcJoin').onclick = async () => {
     const code = $('#jcInv').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length < 6) return msg('#jcM', '초대 코드를 확인해 주세요.', 'err');
@@ -489,13 +490,16 @@ async function viewCreate() {
 // 운영자: 가입 암호 하나 + 학교 목록 (선생님은 목록에서 학교를 골라야 하고, 학교 이름은 목록에 적힌 그대로 들어감)
 async function viewCodes() {
   if (!(await isAdmin())) return viewSpaces();
-  const [sc, main, spaces] = await Promise.all([loadSchools(), fb.get('gate/main').catch(() => null), fb.list('spaces').catch(() => [])]);
+  const [sc, main, spaces, reqs] = await Promise.all([loadSchools(), fb.get('gate/main').catch(() => null), fb.list('spaces').catch(() => []), fb.list('ownreqs').catch(() => [])]);
   const cnt = {}; spaces.forEach((x) => { cnt[x.data.name] = (cnt[x.data.name] || 0) + 1; });
   const names = sc.names.slice().sort((a, b) => a.localeCompare(b, 'ko'));
   const save = (n, off, codes) => { const c = {}, src = codes || sc.codes; n.forEach((x) => { if (src[x]) c[x] = src[x]; }); return fb.set('gate/schools', { names: n, off: off.filter((x) => n.indexOf(x) >= 0), codes: c, at: fb.NOW }); };
   view(shell('가입 관리', '가입 암호와 학교 목록',
     '<label>가입 암호 (선생님들께 알려 주는 암호 하나) <input id="jcGp" maxlength="40" autocomplete="off" value="' + esc((main && main.pass) || '') + '" placeholder="아직 없어요 — 정해서 저장해 주세요"></label>' +
     '<div class="jc-row"><button type="button" id="jcGpS">암호 저장</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><p class="hint">암호를 바꾸면 그때부터 새 암호로만 새 공간을 만들 수 있어요. 이미 만든 공간은 그대로예요.</p><div id="jcM"></div>' +
+    (reqs.length ? '<h2 style="margin-top:22px">주인 넘겨받기 요청 <span class="hint" style="font-weight:600">' + reqs.length + '건</span></h2><p class="hint" style="margin:4px 0 8px">주인 선생님이 넘기지 않고 학교를 떠난 공간이에요. 요청한 선생님이 그 학교에 계신 분이 맞는지 확인한 뒤 넘겨 주세요. 예전 주인은 함께 쓰는 선생님으로 남아요.</p><table id="jcOq">' +
+      reqs.map((r) => { const at = r.data.at && r.data.at.seconds ? new Date(r.data.at.seconds * 1000) : (typeof r.data.at === 'number' ? new Date(r.data.at) : null);
+        return '<tr><td><b>' + esc(r.data.school || '') + '</b><br><span class="hint">' + esc(r.data.name || '이름 없음') + (at ? ' · ' + (at.getMonth() + 1) + '월 ' + at.getDate() + '일' : '') + '</span></td><td style="text-align:right;white-space:nowrap"><button type="button" data-oq="' + esc(r.id) + '">넘겨주기</button> <button type="button" class="btn-outline" data-oqx="' + esc(r.id) + '">지우기</button></td></tr>'; }).join('') + '</table><div id="jcOqM"></div>' : '') +
     '<h2 style="margin-top:22px">학교 목록 <span class="hint" style="font-weight:600">' + names.length + '곳 · 만들어진 공간 ' + spaces.length + '개</span></h2>' +
     '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin:8px 0 14px"><b>나이스에서 불러오기</b><p class="hint" style="margin:4px 0 8px">시·도를 고르면 그 지역의 초·중·고를 모두 가져와 학교 이름 규칙에 맞춰 넣어요. (예: 전주서곡초등학교 · 완주봉동초양화분교 · 전북사대부설고등학교)</p>' +
     '<div class="jc-row"><select id="jcSido" style="flex:1;min-width:120px"><option value="">시·도 고르기</option>' + ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'].map((x) => '<option>' + x + '</option>').join('') + '</select><button type="button" id="jcNeis">불러오기</button></div><div id="jcNm2"></div>' +
@@ -506,6 +510,22 @@ async function viewCodes() {
     (names.length ? '<label style="margin-top:16px">목록에서 찾기 (이미 넣은 학교 중에서) <input id="jcFind" placeholder="학교 이름"></label><p class="hint" id="jcFindNo" style="display:none">목록에 없는 학교예요. 위의 "학교 하나 찾아서 넣기"로 넣을 수 있어요.</p><table id="jcCt" style="margin-top:8px"><tr><th style="text-align:left">학교</th><th style="white-space:nowrap">공간 수</th><th></th></tr>' + names.map((n) => { const off = sc.off.indexOf(n) >= 0; return '<tr data-sc="' + esc(n) + '"><td>' + esc(n) + (off ? ' <span class="hint">(중지)</span>' : '') + '</td><td style="text-align:center">' + (cnt[n] || 0) + '</td>' +
       '<td style="text-align:right;white-space:nowrap"><button type="button" class="btn-outline" data-off="' + esc(n) + '" data-v="' + (off ? '0' : '1') + '">' + (off ? '다시 열기' : '중지') + '</button> <button type="button" class="jc-danger" data-del="' + esc(n) + '">빼기</button></td></tr>'; }).join('') + '</table>' +
       '<p class="hint">중지하거나 빼면 그 학교 이름으로 새 공간을 만들 수 없어요. 이미 만든 공간은 그대로 쓸 수 있어요.</p>' : '')));
+  // 주인 넘겨받기 요청 처리 (3.6.0): 요청한 선생님이 그 공간의 선생님일 때만 규칙이 허락함
+  $$('[data-oq]').forEach((b) => { b.onclick = async () => {
+    const sid = b.dataset.oq, rq = reqs.filter((r) => r.id === sid)[0], sp = spaces.filter((x) => x.id === sid)[0];
+    if (!rq || !sp) return msg('#jcOqM', '공간을 찾지 못했어요. 이미 지워진 공간이면 요청을 지워 주세요.', 'err');
+    busy(b, true);
+    try {
+      const ms = await fb.list('spaces/' + sid + '/members'), to = ms.filter((m) => m.id === rq.data.by)[0], old = ms.filter((m) => m.id === sp.data.owner)[0];
+      if (!to) { busy(b, false); return msg('#jcOqM', '요청한 선생님이 이제 그 공간에 없어요. 요청을 지워 주세요.', 'err'); }
+      if (sp.data.owner === rq.data.by) { await fb.del('ownreqs/' + sid); return viewCodes(); }
+      if (!window.confirm('"' + (rq.data.school || '') + '" 공간의 주인을\n' + ((old && old.data.name) || '(예전 주인)') + ' → ' + (to.data.name || '이름 없음') + ' 선생님으로 바꿀까요?\n\n함께 쓰는 선생님: ' + ms.map((m) => m.data.name || '이름 없음').join(', '))) { busy(b, false); return; }
+      const ops = [['update', 'spaces/' + sid + '/members/' + to.id, { role: 'owner' }], ['update', 'spaces/' + sid, { owner: to.id }], ['del', 'ownreqs/' + sid]];
+      if (old) ops.unshift(['update', 'spaces/' + sid + '/members/' + old.id, { role: 'teacher' }]);
+      await fb.batch(ops); viewCodes();
+    } catch (err) { busy(b, false); msg('#jcOqM', fb.errText(err), 'err'); }
+  }; });
+  $$('[data-oqx]').forEach((b) => { b.onclick = async () => { if (!window.confirm('이 요청을 지울까요? 주인은 바뀌지 않아요.')) return; busy(b, true); try { await fb.del('ownreqs/' + b.dataset.oqx); viewCodes(); } catch (err) { busy(b, false); msg('#jcOqM', fb.errText(err), 'err'); } }; });
   $('#jcGpS').onclick = async (e) => {
     const pass = $('#jcGp').value.trim(); if (pass.length < 4) return msg('#jcM', '가입 암호는 4자 이상으로 해 주세요.', 'err');
     busy(e.target, true);
@@ -786,7 +806,8 @@ async function spacePage() {
     '<p class="hint">QR이 밖으로 퍼졌다면 새 QR을 만들어요. 예전 QR로는 더 이상 기록을 넣을 수 없어요.</p><div id="jcQm"></div></div></div></div>' +
     '<div class="card"><h2>학교 이름</h2>' + (admin ? '<label>현황판과 화면에 보이는 이름 (운영자만 고칠 수 있어요 — 가입 관리의 학교 목록에 있는 이름과 똑같이 적으면 그 학교로 묶여요) <input id="jcNm" maxlength="40" value="' + esc(S.pub.name) + '"></label><button type="button" id="jcNmSave">저장</button><div id="jcNmM"></div>'
       : '<p style="margin:0 0 6px;font-weight:800">' + esc(S.pub.name) + '</p><p class="hint">학교 이름은 학교 목록에서 고른 이름 그대로예요. 바꿔야 하면 운영자에게 알려 주세요.</p>') + '</div>' +
-    '<div class="card"><h2>함께 쓰는 선생님</h2><div id="jcMl" class="hint">불러오는 중…</div><p class="hint">초대 코드를 만들어 함께 쓸 선생님께 알려 주세요(7일 동안 쓸 수 있어요). 학생 이름을 열려면 <b>공간 비밀번호</b>도 함께 알려 주셔야 해요.</p><button type="button" id="jcInvMk">초대 코드 만들기</button><div id="jcCode"></div><div id="jcOwn"></div><div id="jcTm"></div>' + (owner ? '<p class="hint">학교를 옮기게 되면 남는 선생님 옆의 [주인 넘기기]로 이 공간을 넘겨 주세요. 학생 명단·기록·전국 현황판 기록이 그대로 이어져요.</p>' : '') + '</div>' +
+    '<div class="card"><h2>함께 쓰는 선생님</h2><div id="jcMl" class="hint">불러오는 중…</div><p class="hint">초대 코드를 만들어 함께 쓸 선생님께 알려 주세요(7일 동안 쓸 수 있어요). 학생 이름을 열려면 <b>공간 비밀번호</b>도 함께 알려 주셔야 해요.</p><button type="button" id="jcInvMk">초대 코드 만들기</button><div id="jcCode"></div><div id="jcOwn"></div><div id="jcTm"></div>' + (owner ? '<p class="hint">학교를 옮기게 되면 남는 선생님 옆의 [주인 넘기기]로 이 공간을 넘겨 주세요. 학생 명단·기록·전국 현황판 기록이 그대로 이어져요.</p>'
+      : '<div id="jcOr" style="margin-top:14px"></div>') + '</div>' +
     '<div class="card"><h2>기록 내려받기</h2><p class="hint" style="margin-top:0">학생 명단·모든 기록·급수 인증을 이 컴퓨터로 내려받아요. 파일 안의 이름은 암호화되지 않으니 잘 보관해 주세요.</p>' +
     '<div class="jc-row"><button type="button" id="jcXlsx">엑셀 파일로 받기</button><button type="button" class="btn-outline" id="jcBak">백업 파일로 받기</button></div><p class="hint">엑셀 파일은 보고 정리하는 용도, 백업 파일(.json)은 이 공간이나 새 공간에 다시 넣을 때 써요.</p><div id="jcExM"></div></div>' +
     '<div class="card"><h2>기록 옮겨 오기</h2>' +
@@ -856,6 +877,25 @@ async function spacePage() {
     };
     $$('[data-rm]').forEach((b) => { b.onclick = async () => { if (!window.confirm('이 선생님을 공간에서 뺄까요?')) return; busy(b, true); try { await fb.del('spaces/' + SID + '/members/' + b.dataset.rm); spacePage(); } catch (e) { busy(b, false); msg('#jcTm', fb.errText(e), 'err'); } }; });
   } catch (e) { $('#jcMl').textContent = fb.errText(e); }
+  // 주인 넘겨받기 요청 (3.6.0): 주인 선생님이 넘기지 않고 학교를 떠났을 때, 남은 선생님이 운영자에게
+  const drawOwnReq = async () => {
+    const el = $('#jcOr'); if (!el) return;
+    let rq = null; try { rq = await fb.get('ownreqs/' + SID); } catch (e) { rq = null; }
+    if (rq && rq.by === S.user.uid) {
+      el.innerHTML = '<div class="jc-msg jc-ok">주인 넘겨받기를 요청했어요. 운영자가 확인하면 이 공간의 주인이 돼요.</div><button type="button" class="btn-outline" id="jcOrNo">요청 취소</button><div id="jcOrM"></div>';
+      $('#jcOrNo').onclick = async (e) => { busy(e.target, true); try { await fb.del('ownreqs/' + SID); drawOwnReq(); } catch (err) { busy(e.target, false); msg('#jcOrM', fb.errText(err), 'err'); } };
+      return;
+    }
+    if (rq) { el.innerHTML = '<p class="hint">다른 선생님(' + esc(rq.name || '이름 없음') + ')이 주인 넘겨받기를 요청해 두었어요.</p>'; return; }
+    el.innerHTML = '<p class="hint">주인 선생님이 주인을 넘기지 않고 학교를 떠났다면 아래 단추로 요청해 주세요. 운영자가 확인한 뒤 주인을 넘겨 드려요.</p><button type="button" class="btn-outline" id="jcOrGo">주인 넘겨받기 요청</button><div id="jcOrM"></div>';
+    $('#jcOrGo').onclick = async (e) => {
+      if (!window.confirm('이 공간의 주인을 넘겨받겠다고 운영자에게 요청할까요?\n주인 선생님이 아직 학교에 계시면, 그 선생님께 [주인 넘기기]를 부탁하는 것이 더 빨라요.')) return;
+      busy(e.target, true);
+      try { await fb.set('ownreqs/' + SID, { sid: SID, by: S.user.uid, name: S.user.name || '', school: S.pub.name || '', at: fb.NOW }); drawOwnReq(); }
+      catch (err) { busy(e.target, false); msg('#jcOrM', fb.errText(err), 'err'); }
+    };
+  };
+  drawOwnReq();
   $('#jcInvMk').onclick = async (e) => {
     busy(e.target, true);
     try { const code = C.newRecoveryCode().replace(/-/g, '').slice(0, 8); await fb.set('invites/' + code, { sid: SID, by: S.user.uid, exp: Date.now() + 7 * 864e5 }); busy(e.target, false); $('#jcCode').innerHTML = '<p>초대 코드</p><div class="jc-code">' + esc(code) + '</div>'; }

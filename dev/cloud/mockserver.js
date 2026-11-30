@@ -63,6 +63,14 @@ function rules(op, p, auth, raw, after, before, st) {
     if (op === 'delete') return google && before && isMember(before.sid);
     return false;
   }
+  if (seg[0] === 'ownreqs' && seg.length === 2) {
+    const s = seg[1];
+    if (op === 'get') return isAdmin() || isMember(s);
+    if (op === 'list') return isAdmin();
+    if (op === 'create') return isMember(s) && after.by === uid && after.sid === s && keysOnly(after, ['sid', 'by', 'name', 'school', 'at']);
+    if (op === 'delete') return isAdmin() || (google && !!before && before.by === uid);
+    return false;
+  }
   if (seg[0] !== 'spaces') return false;
   const s = seg[1];
   if (seg.length === 2) {
@@ -75,6 +83,7 @@ function rules(op, p, auth, raw, after, before, st) {
     if (op === 'get') return isMember(s);
     if (op === 'list') return isAdmin();
     if (op === 'update') {
+      if (isAdmin() && !changed(after, before, Object.keys(Object.assign({}, after, before)).filter((k) => k !== 'owner')) && !!g('spaces/' + s + '/members/' + after.owner)) return true;   // 운영자: 주인만, 공간의 선생님에게
       if (!isMember(s) || (after.owner !== before.owner && !(isOwner(s) && !!g('spaces/' + s + '/members/' + after.owner)))) return false;   // 주인 넘기기: 지금 주인만, 공간의 선생님에게만
       if (!isOwner(s) && JSON.stringify(after.crypto) !== JSON.stringify(before.crypto)) return false;
       return isAdmin() || !changed(after, before, ['name', 'code', 'gate']);
@@ -84,7 +93,7 @@ function rules(op, p, auth, raw, after, before, st) {
   }
   const col = seg[2];
   if (col === 'members') {
-    if (op === 'get' || op === 'list') return isMember(s);
+    if (op === 'get' || op === 'list') return isMember(s) || isAdmin();
     if (op === 'create') {
       if (!google || uid !== seg[3]) return false;
       const sp = g('spaces/' + s);
@@ -92,7 +101,7 @@ function rules(op, p, auth, raw, after, before, st) {
       if (after.role === 'teacher' && typeof after.code === 'string') { const inv = g('invites/' + after.code); return !!inv && inv.sid === s && inv.exp > Date.now(); }
       return false;
     }
-    if (op === 'update') return isOwner(s);
+    if (op === 'update') return isOwner(s) || (isAdmin() && !changed(after, before, Object.keys(Object.assign({}, after, before)).filter((k) => k !== 'role')));
     if (op === 'delete') return google && (uid === seg[3] || isOwner(s));
   }
   if (col === 'meta') {

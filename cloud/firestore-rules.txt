@@ -59,6 +59,15 @@ service cloud.firestore {
       allow delete: if google() && isMember(resource.data.sid);
     }
 
+    // 주인 넘겨받기 요청(3.6.0): 주인이 넘기지 않고 떠난 공간의 선생님이 운영자에게. 공간마다 하나
+    match /ownreqs/{s} {
+      allow get: if isAdmin() || isMember(s);
+      allow list: if isAdmin();
+      allow create: if isMember(s) && request.resource.data.by == request.auth.uid && request.resource.data.sid == s
+        && request.resource.data.keys().hasOnly(['sid', 'by', 'name', 'school', 'at']);
+      allow delete: if isAdmin() || (google() && resource.data.by == request.auth.uid);
+    }
+
     match /spaces/{s} {
       // 새 공간은 학교 목록에 있는 이름 + 가입 암호가 맞아야 만들 수 있음 (운영자는 그냥 만듦)
       allow create: if google() && request.resource.data.owner == request.auth.uid
@@ -67,22 +76,26 @@ service cloud.firestore {
       allow list: if isAdmin();   // 운영자 화면의 학교별 공간 수
       // 선생님은 쓰기표만 바꿀 수 있고, 주인·잠금 열쇠는 주인만. 학교 이름은 운영자만
       // 주인 넘기기(3.2.0): 지금 주인만, 이 공간의 선생님(members)에게만
-      allow update: if isMember(s)
+      // 주인이 넘기지 않고 떠났을 때(3.6.0): 운영자가 주인만, 이 공간의 선생님(members)에게만 바꿔 줌
+      allow update: if (isMember(s)
         && (request.resource.data.owner == resource.data.owner
             || (isOwner(s) && exists(/databases/$(database)/documents/spaces/$(s)/members/$(request.resource.data.owner))))
         && (isOwner(s) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['owner', 'crypto']))
-        && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['name', 'code', 'gate']));
+        && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['name', 'code', 'gate'])))
+        || (isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner'])
+            && exists(/databases/$(database)/documents/spaces/$(s)/members/$(request.resource.data.owner)));
       allow delete: if isOwner(s);
 
       match /members/{uid} {
-        allow read: if isMember(s);
+        allow read: if isMember(s) || isAdmin();
         allow create: if google() && request.auth.uid == uid && (
           (get(/databases/$(database)/documents/spaces/$(s)).data.owner == uid && request.resource.data.role == 'owner')
           || (request.resource.data.role == 'teacher'
               && request.resource.data.code is string
               && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.sid == s
               && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.exp > request.time.toMillis()));
-        allow update: if isOwner(s);
+        allow update: if isOwner(s) || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']));
         allow delete: if google() && (request.auth.uid == uid || isOwner(s));
       }
 
