@@ -162,6 +162,8 @@
   .card.m-l, .card.m-r { display: flow-root; }
   .card.m-l { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 0; box-shadow: none; }
   .card.m-r { border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; box-shadow: none; }
+  /* 오른쪽 조각의 칸(전국 학생·우리 학교·연속)은 서로 띄워서 따로따로 보이게 — 좁은 화면에서는 위 조각과도 띄움 */
+  .card.m-r > .podium { margin-top: 12px; }
   .bw-l, .bw-r { filter: drop-shadow(0 2px 6px rgba(0,0,0,.05)); }
   /* 넓은 화면(PC·노트북·가로 태블릿): 두 칸 — 왼쪽 로고·학교 1~3등, 오른쪽 학생·연속·학교별 */
   @media (min-width: 1000px) {
@@ -182,6 +184,7 @@
     .card.m-l, .card.m-r { border-radius: var(--r-lg); padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
     .bw-l, .bw-r { filter: none; }
     .m-l .podiums { margin-bottom: 0; }
+    .card.m-r > .podium:first-child { margin-top: 0; }
   }
 </style>
 </head>
