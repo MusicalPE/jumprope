@@ -81,6 +81,7 @@ with sync_playwright() as p:
                 pg.fill('#rankModal .pop-search','가'); pg.wait_for_timeout(200)
                 pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                 check(tag+': [%s] 팝업 · 우리 학교만 · 닫기'%bid, okp and pg.locator('#rankModal').count()==0, mm[:80])
+            check(tag+': 며칠 연속 칸이 세 칸 바로 아래(같은 오른쪽 묶음 안)에 있음', pg.evaluate("(()=>{const r=document.querySelector('.rk3'),u=document.querySelector('.o-run');return !!r&&!!u&&r.parentElement===u.parentElement&&r.parentElement.classList.contains('bw-r')&&u.getBoundingClientRect().top>=r.getBoundingClientRect().bottom-1&&(innerWidth<1000||Math.abs(u.getBoundingClientRect().left-r.getBoundingClientRect().left)<3)})()"))
             check(tag+': 기존 칸(학교 순위·며칠 연속)도 그대로', pg.locator('.o-sch').count()>=1 and pg.locator('.o-run').count()>=1)
             check(tag+': 스크립트 오류 없음', not errs, errs[:2]); pg.close()
         ctx.close()

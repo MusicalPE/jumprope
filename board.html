@@ -837,8 +837,7 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
       html += '<div class="rk3 o-stu">' +
         box('stuMore', '많이 뛴 친구', mLabel(data.month) + ' 동안 뛴 횟수 합계', st, RK_HEAD('횟수'), rkRow(function(x){ return '<b class="mono">' + n(x.c) + '회</b>'; }), '', '아직 기록이 없어요.') +
         box('d100More', SMIN + '회 넘게 뛴 날', '하루 ' + SMIN + '회를 넘긴 날 수', dd, RK_HEAD('날 수'), rkRow(function(x){ return '<b class="mono">' + n(x.d100) + '일</b>'; }), '', '아직 하루 ' + SMIN + '회를 넘긴 친구가 없어요.') +
-        box('savMore', '주 ' + n(GOAL) + '회 적금', '한 주(월~일)에 ' + n(GOAL) + '회를 채우면 달성', sv, RK_HEAD('달성한 주'), rkRow(function(x){ return '<b class="mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</b>' + (nowOn ? nowCell(x, GOAL) : ''); }), '', '아직 적금을 시작한 친구가 없어요.') +
-        '</div>';
+        box('savMore', '주 ' + n(GOAL) + '회 적금', '한 주(월~일)에 ' + n(GOAL) + '회를 채우면 달성', sv, RK_HEAD('달성한 주'), rkRow(function(x){ return '<b class="mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</b>' + (nowOn ? nowCell(x, GOAL) : ''); }), '', '아직 적금을 시작한 친구가 없어요.');   // 닫는 태그는 아래 공통 줄에서
     } else if (steadyOn) {
       html += '<div class="card o-stu"><div class="card-head"><div><h2>꾸준히 뛴 친구</h2><span class="hint">평일 ' + SDAYS + '일, 하루 ' + SMIN + '회 넘게 뛰면 그 주 달성 · 주말은 쉬어요</span></div></div>';
       if (!st.length) html += '<div class="empty"><span style="display:inline-block">아직 하루 ' + SMIN + '회를 넘긴 친구가 없어요.</span><br><span style="display:inline-block">첫 주인공이 되어 보세요!</span></div>';
