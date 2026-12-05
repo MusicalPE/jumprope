@@ -41,8 +41,12 @@ with sync_playwright() as p:
             check(name+' '+pn+': 모양(테두리·밑줄 없음, 검은 동그라미 ?)', st[0]=='0px' and st[1]=='none' and st[2]=='50%' and st[3]=='rgb(31, 41, 55)' and st[4]=='?사용 안내', str(st))
             btn.click(); pg.wait_for_timeout(300)
             sheet=pg.locator('.jrhelp-sheet')
-            check(name+' '+pn+': 창 열림 · 제목', sheet.count()==1 and pg.text_content('#jrhelpTitle')=='점퍼스 간략 사용법')
-            check(name+' '+pn+': 항목 '+str(N)+'개 · 번호', pg.locator('.jrhelp-sheet section').count()==N and pg.locator('.jrhelp-num').nth(N-1).text_content()==str(N))
+            stu = pn=='학생 기록 조회'; NN = 5 if stu else N   # 학생 기록 조회 화면에서는 그 화면 안내만 (2.14.0)
+            check(name+' '+pn+': 창 열림 · 제목', sheet.count()==1 and pg.text_content('#jrhelpTitle')==('내 기록 화면 사용법' if stu else '점퍼스 간략 사용법'))
+            check(name+' '+pn+': 항목 '+str(NN)+'개 · 번호', pg.locator('.jrhelp-sheet section').count()==NN and pg.locator('.jrhelp-num').nth(NN-1).text_content()==str(NN))
+            if stu:
+                tx=sheet.inner_text()
+                check(name+' 학생 화면 안내: 나의 동물·나의 배지·나의 급수·날짜별 기록만 (선생님 내용 없음)', all(k in tx for k in ('나의 동물','나의 배지','나의 급수','날짜별 기록','동물 다시 고르기')) and '관리자 메뉴' not in tx and '(선생님)' not in tx and pg.locator('#jrhelpDemo').count()==0)
             pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
             check(name+' '+pn+': Esc로 닫힘', pg.locator('#jrhelpOverlay').count()==0)
         # 메인에서 닫기 · 확인 · 바깥 · 스크롤 · 미리보기 주소

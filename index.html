@@ -880,14 +880,23 @@ const HELP = {
     ['전국 현황판 · 학교 대결 (선생님)', ['"Jump Earth! 전국"에서 "점퍼스(전국 현황판)에 참여하기"를 켜고 학교 이름을 넣어요. 한 달 단위로 겨루고 매달 1일에 새로 시작해요.', '참여하면 승인 절차도 함께 켜지고, 승인한 기록만 현황판에 올라가요.', '"학교 대결"에서 "도전장 올리기"로 다른 학교와 대결 시간을 잡아요.']],
     ['비밀번호를 잊었을 때 · 새 학년 (선생님)', ['학생 비밀번호는 "학생 관리"의 "비밀번호 변경" 칸에서 새로 정해 줘요.', '관리자 비밀번호를 잊었으면 학교 시트 → 확장 프로그램 → Apps Script → 프로젝트 설정 → 스크립트 속성에서 ADMIN_HASH 를 지워요. 1234로 돌아가요.', '새 학년에는 "학생 등록"의 "새 학년 명단으로 바꾸기"에 새 명단을 붙여 넣어요. 같은 이름은 학년·반·번호만 바뀌고 기록은 이어져요. 졸업·전학한 학생은 명단에서만 빠지고 기록은 학교 합계에 남아요.']]
   ],
+  // 학생 기록 조회 화면에서 누르면: 그 화면에 보이는 것만 (2.14.0)
+  student: [
+    ['들어오기', ['"비밀번호"를 넣고 "확인"을 눌러요. 따로 정하지 않았으면 1234예요.', '내 기록은 비밀번호를 아는 나만 볼 수 있어요.']],
+    ['나의 동물', ['처음에 키울 동물을 하나 골라요. 줄넘기 횟수가 쌓일수록 아기 → 꼬마 → 어린이 → 청소년 → 어른으로 자라요.', '첫 동물은 5,000회를 뛰면 다 자라요. 다 키우면 다음 동물을 고를 수 있고, 다음 동물은 5,000회씩 더 뛰어야 해요(10,000회, 15,000회 …).', '말풍선은 이번 주(월요일~일요일)에 뛴 횟수예요. 500회를 채우면 "이번 주 500회 채웠어요!"가 떠요.', '다른 기기에서 열면 키우던 동물을 한 번 다시 골라요. 자란 정도는 그대로예요. 잘못 골랐으면 "동물 다시 고르기"를 눌러요.']],
+    ['나의 배지', ['"횟수"는 지금까지 뛴 횟수, "100회 날"은 하루 100회를 넘긴 날 수예요.', '"500회 적금"은 한 주(월요일~일요일)에 500회를 채운 주 수, "연속"은 하루도 빠지지 않고 이어서 뛴 날 수예요.', '회색 배지 아래 "앞으로 ○회"는 그 배지까지 남은 양이에요. "가장 가까운 배지"부터 도전해 보세요.']],
+    ['나의 급수', ['지금 급수와 다음에 도전할 급수가 보여요.', '선생님 앞에서 걸리지 않고 성공하면 선생님이 체크해 줘요. (선생님이 급수를 쓰지 않으면 이 칸은 안 보여요.)']],
+    ['그래프와 날짜별 기록', ['그래프는 날짜가 지날수록 쌓인 횟수예요. 줄넘기 종류마다 선 색이 달라요.', '"날짜별 기록"에서 그날 뛴 횟수와 "상태"를 봐요.', '상태가 "대기중"이면 선생님이 아직 확인하지 않은 기록이에요. "승인"이 되어야 동물·배지·그래프에 들어가요.', '기록은 "← 메인으로"로 돌아가 메인 화면에서 넣어요.']]
+  ],
   esc: function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); },
   open: function(from){
     HELP.close();
     const ov = document.createElement('div'); ov.className = 'jrhelp-overlay'; ov.id = 'jrhelpOverlay';
+    const stu = !!(from && from.getAttribute && from.getAttribute('data-help') === 'student');   // 학생 기록 조회 화면에서는 그 화면 안내만
     ov.innerHTML = '<div class="jrhelp-sheet" role="dialog" aria-modal="true" aria-labelledby="jrhelpTitle">' +
-      '<div class="jrhelp-head"><h2 id="jrhelpTitle">점퍼스 간략 사용법</h2><button type="button" class="btn-outline" id="jrhelpX">닫기</button></div>' +
-      HELP.items.map(function(h, i){ return '<section><h3><span class="jrhelp-num">' + (i + 1) + '</span>' + HELP.esc(h[0]) + '</h3><ul>' + h[1].map(function(x){ return '<li>' + HELP.esc(x) + '</li>'; }).join('') + '</ul></section>'; }).join('') +
-      '<div class="jrhelp-foot">' + (APP.demo ? '' : '<a class="btn-outline" id="jrhelpDemo" href="' + (APP.channel === 'beta' ? '../' : '') + '?demo" target="_blank" rel="noopener">지어낸 학급으로 미리 눌러 보기</a>') +
+      '<div class="jrhelp-head"><h2 id="jrhelpTitle">' + (stu ? '내 기록 화면 사용법' : '점퍼스 간략 사용법') + '</h2><button type="button" class="btn-outline" id="jrhelpX">닫기</button></div>' +
+      (stu ? HELP.student : HELP.items).map(function(h, i){ return '<section><h3><span class="jrhelp-num">' + (i + 1) + '</span>' + HELP.esc(h[0]) + '</h3><ul>' + h[1].map(function(x){ return '<li>' + HELP.esc(x) + '</li>'; }).join('') + '</ul></section>'; }).join('') +
+      '<div class="jrhelp-foot">' + (APP.demo || stu ? '' : '<a class="btn-outline" id="jrhelpDemo" href="' + (APP.channel === 'beta' ? '../' : '') + '?demo" target="_blank" rel="noopener">지어낸 학급으로 미리 눌러 보기</a>') +
       '<button type="button" id="jrhelpOk">확인</button></div></div>';
     document.body.appendChild(ov);
     HELP.from = from || null;
@@ -1686,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', function(){
 </template>
 <template id="v-student">
 <div class="container">
-  <div class="jrhelp-row"><a class="back-link" href="{{BASE}}">← 메인으로</a><button type="button" class="jrhelp-btn" data-help><span class="jrhelp-qm" aria-hidden="true">?</span>사용 안내</button></div>
+  <div class="jrhelp-row"><a class="back-link" href="{{BASE}}">← 메인으로</a><button type="button" class="jrhelp-btn" data-help="student"><span class="jrhelp-qm" aria-hidden="true">?</span>사용 안내</button></div>
   <h1 id="pageTitle">학생 기록 조회</h1>
 
   <div class="card" id="authCard">

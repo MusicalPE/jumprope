@@ -887,10 +887,11 @@ const HELP = {
   open: function(from){
     HELP.close();
     const ov = document.createElement('div'); ov.className = 'jrhelp-overlay'; ov.id = 'jrhelpOverlay';
+    const stu = !!(from && from.getAttribute && from.getAttribute('data-help') === 'student');   // 학생 기록 조회 화면에서는 그 화면 안내만
     ov.innerHTML = '<div class="jrhelp-sheet" role="dialog" aria-modal="true" aria-labelledby="jrhelpTitle">' +
-      '<div class="jrhelp-head"><h2 id="jrhelpTitle">점퍼스 간략 사용법</h2><button type="button" class="btn-outline" id="jrhelpX">닫기</button></div>' +
-      HELP.items.map(function(h, i){ return '<section><h3><span class="jrhelp-num">' + (i + 1) + '</span>' + HELP.esc(h[0]) + '</h3><ul>' + h[1].map(function(x){ return '<li>' + HELP.esc(x) + '</li>'; }).join('') + '</ul></section>'; }).join('') +
-      '<div class="jrhelp-foot">' + (APP.demo ? '' : '<a class="btn-outline" id="jrhelpDemo" href="' + (APP.channel === 'beta' ? '../' : '') + '?demo" target="_blank" rel="noopener">지어낸 학급으로 미리 눌러 보기</a>') +
+      '<div class="jrhelp-head"><h2 id="jrhelpTitle">' + (stu ? '내 기록 화면 사용법' : '점퍼스 간략 사용법') + '</h2><button type="button" class="btn-outline" id="jrhelpX">닫기</button></div>' +
+      (stu ? HELP.student : HELP.items).map(function(h, i){ return '<section><h3><span class="jrhelp-num">' + (i + 1) + '</span>' + HELP.esc(h[0]) + '</h3><ul>' + h[1].map(function(x){ return '<li>' + HELP.esc(x) + '</li>'; }).join('') + '</ul></section>'; }).join('') +
+      '<div class="jrhelp-foot">' + (APP.demo || stu ? '' : '<a class="btn-outline" id="jrhelpDemo" href="' + (APP.channel === 'beta' ? '../' : '') + '?demo" target="_blank" rel="noopener">지어낸 학급으로 미리 눌러 보기</a>') +
       '<button type="button" id="jrhelpOk">확인</button></div></div>';
     document.body.appendChild(ov);
     HELP.from = from || null;
@@ -1694,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', function(){
 </template>
 <template id="v-student">
 <div class="container">
-  <div class="jrhelp-row"><a class="back-link" href="{{BASE}}">← 메인으로</a><button type="button" class="jrhelp-btn" data-help><span class="jrhelp-qm" aria-hidden="true">?</span>사용 안내</button></div>
+  <div class="jrhelp-row"><a class="back-link" href="{{BASE}}">← 메인으로</a><button type="button" class="jrhelp-btn" data-help="student"><span class="jrhelp-qm" aria-hidden="true">?</span>사용 안내</button></div>
   <h1 id="pageTitle">학생 기록 조회</h1>
 
   <div class="card" id="authCard">
