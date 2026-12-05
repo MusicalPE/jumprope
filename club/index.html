@@ -1202,7 +1202,7 @@ const NAT = {
 const PETS = {
   PER: 5000, STAGE_AT: [0, 0.1, 0.3, 0.56, 0.8], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
   KINDS: [['dog', '강아지'], ['cat', '고양이'], ['dino', '공룡'], ['hedgehog', '고슴도치'], ['otter', '수달']],
-  IMG: { 'dog-1': 1, 'dog-2': 1, 'dog-3': 1, 'dog-4': 1, 'dog-5': 1, 'cat-1': 1, 'cat-2': 1, 'cat-3': 1, 'cat-4': 1, 'cat-5': 1 },   // 그림 파일을 넣은 것만 적음 (dev/mkpet.py 로 만듦)
+  IMG: { 'dog-1': 1, 'dog-2': 1, 'dog-3': 1, 'dog-4': 1, 'dog-5': 1, 'cat-1': 1, 'cat-2': 1, 'cat-3': 1, 'cat-4': 1, 'cat-5': 1, 'dino-1': 1, 'dino-2': 1, 'dino-3': 1, 'dino-4': 1, 'dino-5': 1 },   // 그림 파일을 넣은 것만 적음 (dev/mkpet.py 로 만듦)
   DAY100: 100, WEEK: 500,
   need: function(i){ return PETS.PER * (i + 1); },   // i번째(0부터) 동물을 다 키우는 데 드는 횟수
   name: function(k){ const f = PETS.KINDS.filter(function(x){ return x[0] === k; })[0]; return f ? f[1] : ''; },
