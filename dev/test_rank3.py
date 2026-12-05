@@ -81,6 +81,17 @@ with sync_playwright() as p:
                 pg.fill('#rankModal .pop-search','가'); pg.wait_for_timeout(200)
                 pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                 check(tag+': [%s] 팝업 · 우리 학교만 · 닫기'%bid, okp and pg.locator('#rankModal').count()==0, mm[:80])
+            if cols==3:   # 마우스가 지나는 자리의 칸만 넓어짐 (왼쪽·가운데·오른쪽)
+                bx=pg.locator('.rk3').bounding_box(); w0=[cards.nth(i).bounding_box()['width'] for i in range(3)]; okh=True; seq=[]
+                for i in (0,1,2,1,0):   # 넓어진 칸이 옆 자리를 덮어도, 마우스를 옆 자리로 옮기면 그 자리 칸으로 바뀜
+                    pg.mouse.move(bx['x']+bx['width']*(i+0.5)/3-30,bx['y']+150); pg.mouse.move(bx['x']+bx['width']*(i+0.5)/3,bx['y']+150); pg.wait_for_timeout(350)
+                    op=[cards.nth(k).evaluate("e=>e.classList.contains('rk-open')") for k in range(3)]; seq.append(op.index(True) if True in op else -1)
+                    okh = okh and op==[k==i for k in range(3)] and cards.nth(i).bounding_box()['width']>w0[i]*1.4 and cards.nth(i).locator('th.rk-x').first.is_visible() and pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1")
+                pg.mouse.move(3,3); pg.wait_for_timeout(350)
+                check(tag+': 마우스가 지나는 자리의 칸만 넓어지고 자세한 칸이 보임 · 벗어나면 원래대로', okh and seq==[0,1,2,1,0] and pg.locator('.rk3 .rk-open').count()==0 and abs(cards.nth(1).bounding_box()['width']-w0[1])<2 and not cards.nth(0).locator('th.rk-x').first.is_visible(), seq)
+            else:
+                bx=pg.locator('.rk3').bounding_box(); pg.mouse.move(bx['x']+bx['width']/2,bx['y']+100); pg.wait_for_timeout(250)
+                check(tag+': 위아래로 쌓였을 때는 넓어지지 않음', pg.locator('.rk3 .rk-open').count()==0); pg.mouse.move(3,3)
             check(tag+': 며칠 연속 칸이 세 칸 바로 아래(같은 오른쪽 묶음 안)에 있음', pg.evaluate("(()=>{const r=document.querySelector('.rk3'),u=document.querySelector('.o-run');return !!r&&!!u&&r.parentElement===u.parentElement&&r.parentElement.classList.contains('bw-r')&&u.getBoundingClientRect().top>=r.getBoundingClientRect().bottom-1&&(innerWidth<1000||Math.abs(u.getBoundingClientRect().left-r.getBoundingClientRect().left)<3)})()"))
             check(tag+': 기존 칸(학교 순위·며칠 연속)도 그대로', pg.locator('.o-sch').count()>=1 and pg.locator('.o-run').count()>=1)
             check(tag+': 스크립트 오류 없음', not errs, errs[:2]); pg.close()
