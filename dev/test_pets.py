@@ -34,7 +34,7 @@ with sync_playwright() as p:
     check('처음: 동물 고르기 (다섯 가지 · 아기 그림)', '어떤 동물을 키울까요?' in pg.inner_text('#petCard') and pg.locator('#petCard [data-pet]').count() == 5 and pg.locator('#petCard [data-pet] svg, #petCard [data-pet] img').count() == 5)
     check('배지: 아직 없음 · 12개 모두 흐림 · 가장 가까운 배지 안내', '아직 없어요' in pg.inner_text('#badgeCard') and pg.locator('#badgeCard .bdg.off').count() == 12 and '가장 가까운 배지' in pg.inner_text('#badgeCard'))
     pg.click('[data-pet="cat"]'); pg.wait_for_selector('.pet-row')
-    t = pg.inner_text('#petCard'); check('고양이를 고르면: 1단계 아기 · 다음 단계까지 350회 · 이번 주 150/500', '고양이' in t and '1단계 · 아기' in t and '350회' in t and '150/500' in t, t[:120])
+    t = pg.inner_text('#petCard'); check('고양이를 고르면: 1단계 아기 · 다음 단계까지 1,100회 · 이번 주 150/500', '고양이' in t and '1단계 · 아기' in t and '1,100회' in t and '150/500' in t, t[:120])
     pg.reload(); open_(pg); check('다시 열어도 고른 동물 그대로', '고양이' in pg.inner_text('#petCard') and pg.locator('.pet-row').count() == 1)
     check('기존: 그래프·날짜별 기록 그대로', pg.locator('#lineChart').count() == 1 and pg.locator('#dailyTable tbody tr').count() == 1)
     # 5,600회로: 고양이 다 키움 → 다음 동물 고르기
@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.reload(); open_(pg); t = pg.inner_text('#petCard')
     check('5,000회를 넘기면: 다음에 키울 동물 고르기 · 고양이는 못 고름', '다음에 키울 동물을 골라 주세요' in t and pg.locator('[data-pet="cat"]').is_disabled() and not pg.locator('[data-pet="dino"]').is_disabled(), t[:80])
     pg.click('[data-pet="dino"]'); pg.wait_for_selector('.pet-row'); t = pg.inner_text('#petCard')
-    check('둘째 동물은 10,000회: 공룡 1단계 아기(600회째, 다음 단계까지 400회) · 다 키운 동물 1마리(고양이)', '공룡' in t and '1단계 · 아기' in t and '400회' in t and '10,000회를 채우면' in t and '다음 동물은 15,000회' in t and '다 키운 동물 1마리' in t and '고양이' in pg.inner_text('.pet-done'), t[:160])
+    check('둘째 동물은 10,000회: 공룡 1단계 아기(600회째, 다음 단계까지 1,900회) · 다 키운 동물 1마리(고양이)', '공룡' in t and '1단계 · 아기' in t and '1,900회' in t and '10,000회를 채우면' in t and '다음 동물은 15,000회' in t and '다 키운 동물 1마리' in t and '고양이' in pg.inner_text('.pet-done'), t[:160])
     bt = pg.inner_text('#badgeCard'); on = pg.locator('#badgeCard .bdg:not(.off)').count()
     check('배지: 횟수 1,000·5,000 + 100회 날 5일 + 적금 1주 + 연속 3일 = 5개', on == 5 and '5개 받았어요' in bt, (on, bt[:60]))
     # 다른 기기 (2.15.0 · 껍데기 12판): 시트에 적힌 차례 그대로 — 다시 고르지 않음
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     check('다섯 마리를 모두 키운 화면', pg.evaluate("(()=>{const m={};for(let i=0;i<25;i++)m['2025-01-'+String(i+1).padStart(2,'0')]=3000;PETS.save('zz',['dog','cat','dino','hedgehog','otter']);PETS.draw('zz',m);return document.getElementById('petCard').innerText})()").find('다섯 마리를 모두 키웠어요') >= 0 and pg.locator('.pet-done svg, .pet-done img').count() == 5)
     check('동물마다 드는 횟수: 5천 · 1만 · 1.5만 · 2만 · 2.5만 (모두 75,000회)', pg.evaluate("[0,1,2,3,4].map(PETS.need).join(',')") == '5000,10000,15000,20000,25000')
     r = pg.evaluate("(()=>{const m={'2025-03-03':5000,'2025-03-04':10000,'2025-03-05':9000};PETS.save('yy',['dog','cat','dino']);PETS.draw('yy',m);return document.getElementById('petCard').innerText})()")
-    check('24,000회: 두 마리 다 키우고 셋째(15,000회짜리) 4단계 청소년(9,000회째)', '공룡' in r and '4단계 · 청소년' in r and '다 키운 동물 2마리' in r and '15,000회를 채우면' in r, r[:150])
+    check('24,000회: 두 마리 다 키우고 셋째(15,000회짜리) 3단계 어린이(9,000회째)', '공룡' in r and '3단계 · 어린이' in r and '다 키운 동물 2마리' in r and '15,000회를 채우면' in r, r[:150])
     check('그림 25장(다섯 가지 × 다섯 단계)이 모두 그려짐', pg.evaluate("PETS.KINDS.every(k=>[1,2,3,4,5].every(s=>PETS.pic(k[0],s).indexOf(PETS.IMG[k[0]+'-'+s]?'<img':'<svg')===0))") and pg.evaluate("Promise.all(Object.keys(PETS.IMG).map(k=>fetch('img/pets/'+k+'.webp').then(r=>r.ok)))") == [True]*pg.evaluate("Object.keys(PETS.IMG).length"))
     check('JS 에러 없음', not errs, errs[:3])
     b.close()

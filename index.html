@@ -1200,7 +1200,7 @@ const NAT = {
    · 그림: PETS.IMG 에 적힌 것은 img/pets/종류-단계.webp 를 쓰고, 없으면 임시 그림(도형)을 그림
    · 배지: 누적 횟수 · 하루 100회 넘긴 날 · 주 500회 적금(월~일) · 연속으로 뛴 날 */
 const PETS = {
-  PER: 5000, STAGE_AT: [0, 0.1, 0.3, 0.56, 0.8], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
+  PER: 5000, STAGE_AT: [0, 0.25, 0.5, 0.75, 1], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
   KINDS: [['dog', '강아지'], ['cat', '고양이'], ['dino', '공룡'], ['hedgehog', '고슴도치'], ['otter', '수달']],
   IMG: { 'dog-1': 1, 'dog-2': 1, 'dog-3': 1, 'dog-4': 1, 'dog-5': 1, 'cat-1': 1, 'cat-2': 1, 'cat-3': 1, 'cat-4': 1, 'cat-5': 1, 'dino-1': 1, 'dino-2': 1, 'dino-3': 1, 'dino-4': 1, 'dino-5': 1, 'hedgehog-1': 1, 'hedgehog-2': 1, 'hedgehog-3': 1, 'hedgehog-4': 1, 'hedgehog-5': 1, 'otter-1': 1, 'otter-2': 1, 'otter-3': 1, 'otter-4': 1, 'otter-5': 1 },   // 그림 파일을 넣은 것만 적음 (dev/mkpet.py 로 만듦)
   DAY100: 100, WEEK: 500,
@@ -1292,7 +1292,7 @@ const PETS = {
     const nextAt = stage < 5 ? AT[stage] : per, from = AT[stage - 1], pct = Math.max(3, Math.min(100, Math.round((into - from) / (nextAt - from) * 100)));
     const say = st.thisWeek >= PETS.WEEK ? '이번 주 ' + n(PETS.WEEK) + '회 채웠어요!' : (st.thisWeek > 0 ? '이번 주 ' + n(st.thisWeek) + '/' + n(PETS.WEEK) + '회 · 같이 뛰어요' : '이번 주에도 같이 뛰어요');
     pc.innerHTML = '<h2>나의 동물</h2><div class="pet-row"><div class="pet-pic">' + PETS.pic(kind, stage) + '</div><div style="flex:1;min-width:0"><p class="pet-name">' + PETS.name(kind) + '</p><p class="hint pet-stage">' + stage + '단계 · ' + PETS.STAGES[stage - 1] + '</p>' +
-      '<div class="pet-say">' + say + '</div><div class="pet-bar"><i style="width:' + pct + '%"></i></div><div class="pet-bar-l"><span>' + (stage < 5 ? '다음 단계까지' : '다 키울 때까지') + '</span><b>' + n(nextAt - into) + '회</b></div></div></div>' +
+      '<div class="pet-say">' + say + '</div><div class="pet-bar"><i style="width:' + pct + '%"></i></div><div class="pet-bar-l"><span>' + (stage < 4 ? '다음 단계까지' : '왕관까지') + '</span><b>' + n(nextAt - into) + '회</b></div></div></div>' +
       '<div class="pet-stgs">' + PETS.STAGES.map(function(t, i){ return '<div class="pet-stg' + (i + 1 === stage ? ' on' : (i + 1 < stage ? ' done' : '')) + '"><b>' + (i + 1) + '</b>' + t + '</div>'; }).join('') + '</div>' +
       doneRow(order.slice(0, finished)) + '<p class="hint" style="margin:10px 0 0">뛴 횟수가 쌓일수록 자라요. 이 동물은 ' + n(per) + '회를 채우면 다 키운 거예요.' + (finished < N - 1 ? ' 다음 동물은 ' + n(PETS.need(finished + 1)) + '회예요.' : '') + '</p>' + again;
     bind();
