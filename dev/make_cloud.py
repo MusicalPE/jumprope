@@ -46,7 +46,7 @@ s = must(s, " 껍데기 <b>6판</b>부터 쓸 수 있어요.</p>", "</p>")
 # 전국 현황판 참여 번호에 딸린 설치 표시: 껍데기(cloud.js 의 ScriptApp)와 같은 값 'cloud:<공간>' 을 씀 (다르면 서로 "복사한 시트"로 봄)
 s = must(s, "  deployId: function(u){ const m = String(u == null ? APP.shellUrl : u).match(/\\/s\\/([A-Za-z0-9_-]{20,})\\//); return m ? m[1] : String(u == null ? APP.shellUrl : u); },", "  deployId: function(u){ return 'cloud:' + String(u == null ? APP.shellUrl : u); },")
 # ---- 클라우드판에 맞춘 안내 글 ----
-i = s.index("  items: [\n"); j = s.index("  esc: function(t)", i)
+i = s.index("  items: [\n"); j = s.index("  // 학생 기록 조회 화면에서 누르면", i)   # 학생용 안내(student)는 그대로 둠
 HELP = [
     ['학생 들어오게 하기 (선생님)', ['위쪽 "접속 QR"을 눌러 크게 띄우고, 학생 휴대폰으로 찍게 해요. 학생은 로그인하지 않아요.', 'QR 안에 학생 이름을 여는 열쇠가 들어 있어요. 학급 밖으로 퍼졌다면 관리자 메뉴 → "공간 관리"에서 "새 QR 만들기"를 눌러요.']],
     ['기록 넣기 (학생)', ['"오늘 기록 입력"에서 학년·반·이름과 "줄넘기 종류"를 고르고, "뛴 횟수"를 넣어 "저장"해요.', '하루에 여러 번 넣어도 막지 않아요. 그날 뛴 횟수가 모두 더해져요.', '내 휴대폰이면 "이 기기에 내 이름 기억하기"를 켜 두세요. 다음부터 이름이 골라져 있어요.']],
@@ -60,6 +60,7 @@ HELP = [
 ]
 def js(t): return "'" + t.replace("\\", "\\\\").replace("'", "\\'") + "'"
 s = s[:i] + "  items: [\n" + ",\n".join("    [" + js(h[0]) + ", [" + ", ".join(js(x) for x in h[1]) + "]]" for h in HELP) + "\n  ],\n" + s[j:]
+assert "  student: [" in s and "  esc: function(t)" in s, "학생용 안내가 빠짐"
 s = must(s, """      <h2>관리자 비밀번호 변경</h2>
       <p class="hint">초기 비밀번호는 <b>1234</b>입니다. 변경하면 다음 로그인부터 새 비밀번호가 적용됩니다.</p>
       <div class="form-row" style="align-items:flex-end;">""", """      <h2>관리자 비밀번호</h2>
