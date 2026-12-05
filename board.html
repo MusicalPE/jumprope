@@ -214,6 +214,8 @@
   /* 마우스가 세 칸 가운데 어느 자리(왼쪽·가운데·오른쪽 3분의 1)를 지나는지에 따라 그 자리의 칸만 옆으로 넓어지며 자세한 칸(뛴 날·카메라·횟수·적금)이 보임
      — 옆 칸 위로 겹쳐서 넓어지므로 다른 칸은 밀리지 않고, 넓어진 칸이 옆 자리를 덮어도 마우스를 옆으로 옮기면 그 자리 칸으로 바뀜 (마우스가 있는 화면 · 세 칸 나란히일 때만, 아래 rk3Hover) */
   .rk3 .rk-x { display: none; }
+  .rk3 .rk-b { display: none; }
+  .rk3 > .card.rk-open .rk-b { display: inline; }
   .rk3 > .card { position: relative; transition: margin .16s ease, box-shadow .16s ease; }
   .rk3 > .card.rk-open { z-index: 5; box-shadow: 0 10px 30px rgba(31,41,55,.20); }
   .rk3 > .card.rk-open:nth-child(1) { margin-right: -62%; }
@@ -627,7 +629,7 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
   const SHOW_RK = 5;   // 세 칸에 바로 보이는 학생 수 (나머지는 팝업으로 50등까지)
   const nowCell = function(x, goal){ return x.now >= goal ? '<span class="rk-now ok">이번 주 달성</span>' : (x.now > 0 ? '<span class="rk-now mono">이번 주 ' + n(x.now) + '/' + n(goal) + '</span>' : ''); };
   // more: 마우스를 올려 칸이 넓어졌을 때만 보이는 자세한 칸들 ([머리, 값 함수] 목록)
-  const rkRow = function(val, more){ return function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + '<div class="rk-sch">' + schHtml(x.school) + '</div></td>' + (more || []).map(function(m){ return '<td class="num mono rk-x">' + m[1](x) + '</td>'; }).join('') + '<td class="num">' + val(x) + '</td></tr>'; }; };
+  const rkRow = function(val, more, bdg){ return function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + (bdg ? '<span class="rk-b">' + bdg(x) + '</span>' : '') + '<div class="rk-sch">' + schHtml(x.school) + '</div></td>' + (more || []).map(function(m){ return '<td class="num mono rk-x">' + m[1](x) + '</td>'; }).join('') + '<td class="num">' + val(x) + '</td></tr>'; }; };
   const RK_HEAD = function(v, more){ return '<tr><th>순위</th><th>이름</th>' + (more || []).map(function(m){ return '<th class="num rk-x">' + m[0] + '</th>'; }).join('') + '<th class="num">' + v + '</th></tr>'; };
   const D100_HEAD = '<tr><th>순위</th><th>이름</th><th>학교</th><th class="num">100회 넘긴 날</th><th class="num hide-sm">횟수</th></tr>';
   const d100Row = function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + '</td><td>' + schHtml(x.school) + '</td><td class="num"><b class="mono">' + n(x.d100) + '일</b></td><td class="num mono hide-sm">' + n(x.c) + '</td></tr>'; };
@@ -860,7 +862,7 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
       const X2 = [['횟수 합계', function(x){ return n(x.c) + '회'; }]];
       const X3 = [['적금 합계', function(x){ return n(x.sv) + '회'; }]].concat(nowOn ? [['이번 주', function(x){ return n(x.now) + '회'; }]] : []);
       html += '<div class="rk3 o-stu">' +
-        box('stuMore', '많이 뛴 친구', mLabel(data.month) + ' 동안 뛴 횟수 합계', st, RK_HEAD('횟수', X1), rkRow(function(x){ return '<b class="mono">' + n(x.c) + '회</b>'; }, X1), '', '아직 기록이 없어요.') +
+        box('stuMore', '많이 뛴 친구', mLabel(data.month) + ' 동안 뛴 횟수 합계', st, RK_HEAD('횟수', X1), rkRow(function(x){ return '<b class="mono">' + n(x.c) + '회</b>'; }, X1, champS), '', '아직 기록이 없어요.') +
         box('d100More', SMIN + '회 넘게 뛴 날', '하루 ' + SMIN + '회를 넘긴 날 수', dd, RK_HEAD('날 수', X2), rkRow(function(x){ return '<b class="mono">' + n(x.d100) + '일</b>'; }, X2), '', '아직 하루 ' + SMIN + '회를 넘긴 친구가 없어요.') +
         box('savMore', '주 ' + n(GOAL) + '회 적금', '한 주(월~일)에 ' + n(GOAL) + '회를 채우면 달성', sv, RK_HEAD('달성한 주', X3), rkRow(function(x){ return '<b class="mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</b>' + (nowOn ? nowCell(x, GOAL) : ''); }, X3), '', '아직 적금을 시작한 친구가 없어요.');   // 닫는 태그는 아래 공통 줄에서
     } else if (steadyOn) {
