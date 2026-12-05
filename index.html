@@ -578,6 +578,31 @@
   .lv-who { margin-top: 12px; padding: 10px 12px; background: var(--bg); border-radius: var(--r-sm); display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92em; }
   .lv-who span { white-space: nowrap; }
   #pendingTable tr.gone td { opacity: .45; transition: opacity .3s; }
+  /* 2.14.0 개인 기록 화면: 동물 키우기 · 배지 */
+  .pet-two { display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 14px; align-items: stretch; margin-bottom: 14px; }
+  .pet-two > .card { margin: 0; }
+  .pet-row { display: flex; gap: 14px; align-items: center; }
+  .pet-pic { flex: none; background: var(--coral-tint); border-radius: 18px; padding: 6px 8px 0; line-height: 0; }
+  .pet-pic svg, .pet-pic img { width: 150px; height: 142px; display: block; }
+  .pet-name { font-size: 1.25em; font-weight: 800; margin: 0; } .pet-stage { margin: 0; font-weight: 600; }
+  .pet-say { background: var(--bg); border-radius: 12px; padding: 8px 12px; margin: 8px 0 10px; font-weight: 600; word-break: keep-all; }
+  .pet-bar { height: 12px; border-radius: 999px; background: var(--line-2); overflow: hidden; } .pet-bar i { display: block; height: 100%; border-radius: 999px; background: var(--coral-grad); }
+  .pet-bar-l { display: flex; justify-content: space-between; font-size: .84em; color: var(--muted); margin: 5px 0 0; }
+  .pet-stgs { display: flex; gap: 6px; margin-top: 12px; } .pet-stg { flex: 1; text-align: center; font-size: .78em; color: var(--faint); border-radius: 10px; padding: 6px 2px; background: var(--bg); }
+  .pet-stg b { display: block; font-size: 1.1em; } .pet-stg.done { color: var(--coral-dark); background: var(--coral-tint); } .pet-stg.on { color: #fff; background: var(--coral); }
+  .pet-done { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+  .pet-done span { text-align: center; font-size: .76em; color: var(--muted); line-height: 1.2; } .pet-done svg, .pet-done img { width: 52px; height: 49px; display: block; margin: 0 auto; }
+  .pet-pick { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+  .pet-pick button { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 4px 8px; font: inherit; font-weight: 700; font-size: .86em; cursor: pointer; line-height: 1.2; }
+  .pet-pick button:hover:not(:disabled) { border-color: var(--coral); background: var(--coral-tint); } .pet-pick button:disabled { opacity: .45; cursor: default; }
+  .pet-pick svg, .pet-pick img { width: 100%; height: auto; max-width: 84px; display: block; margin: 0 auto 4px; }
+  .pet-again { background: none; border: 0; box-shadow: none; width: auto; min-height: 0; color: var(--muted); font: inherit; font-size: .82em; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
+  .bdgs { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 12px 8px; }
+  .bdg { text-align: center; } .bdg-c { width: 58px; height: 58px; margin: 0 auto 5px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 4px rgba(255,255,255,.55), 0 0 0 3px var(--c); display: flex; align-items: center; justify-content: center; color: #fff; }
+  .bdg-c b { font-size: .9em; font-weight: 800; letter-spacing: -.5px; } .bdg-l { font-size: .74em; font-weight: 700; line-height: 1.25; white-space: nowrap; } .bdg-s { font-size: .72em; color: var(--muted); white-space: nowrap; }
+  .bdg.off .bdg-c { --c: #C9CED6; } .bdg.off .bdg-l { color: var(--faint); } .bdg.off .bdg-s { color: var(--coral-dark); font-weight: 700; }
+  .bdg-next { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line-2); font-size: .9em; }
+  @media (max-width: 820px) { .pet-two { grid-template-columns: minmax(0,1fr); } .bdgs { grid-template-columns: repeat(3, minmax(0,1fr)); } .pet-pic svg, .pet-pic img { width: 120px; height: 114px; } }
   .lv-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
   .lv-items div { border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px 10px; font-size: 0.9em; }
   .lv-items div.ok { background: var(--green-tint); border-color: transparent; }
@@ -823,7 +848,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1ItPU6WU1-buXQ_Cb9y
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.13.0', requiredShell: 1, latestShell: 11, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.14.0', requiredShell: 1, latestShell: 11, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -1158,6 +1183,98 @@ const NAT = {
    급수표(이름·색·항목·기준)는 EXTRA_SETTINGS.levels (고쳤을 때만 저장, 없으면 한국줄넘기협회 기준표)
    누가 어떤 항목을 통과했는지는 껍데기 3판의 Levels 시트 (getLevelsPublic / saveLevelPasses)
    지금 급수 = 흰부터 차례로, 모든 항목을 통과한 급수까지 */
+/* ---- 2.14.0 동물 키우기 · 배지 (개인 기록 화면) ----
+   · 뛴 횟수(승인된 기록)가 쌓이면 동물이 다섯 단계로 자라고, PER 회를 채우면 다 키운 것. 그다음 동물을 골라 다시 키움 (다섯 가지)
+   · 자라는 정도는 기록에서 바로 계산하고, '어떤 동물을 골랐는지'만 이 기기에 적어 둠 → 다른 기기에서는 한 번 다시 고르면 됨
+   · 그림: PETS.IMG 에 적힌 것은 img/pets/종류-단계.webp 를 쓰고, 없으면 임시 그림(도형)을 그림
+   · 배지: 누적 횟수 · 하루 100회 넘긴 날 · 주 500회 적금(월~일) · 연속으로 뛴 날 */
+const PETS = {
+  PER: 5000, STAGE_AT: [0, 500, 1500, 2800, 4000], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
+  KINDS: [['dog', '강아지'], ['cat', '고양이'], ['dino', '공룡'], ['hedgehog', '고슴도치'], ['otter', '수달']],
+  IMG: {},   // 예: { 'dog-1': 1, 'dog-2': 1 } — 그림 파일을 넣은 것만 적음
+  DAY100: 100, WEEK: 500,
+  name: function(k){ const f = PETS.KINDS.filter(function(x){ return x[0] === k; })[0]; return f ? f[1] : ''; },
+  pic: function(kind, stage){
+    if (PETS.IMG[kind + '-' + stage]) return '<img src="img/pets/' + kind + '-' + stage + '.webp" alt="">';
+    return PETS.svg(kind, stage);
+  },
+  // 임시 그림: 종류마다 색·귀·꼬리가 다르고, 단계가 오를수록 커지며 목걸이(3단계) · 방울(4단계) · 왕관(5단계)이 생김
+  svg: function(kind, stage){
+    const P = { dog: ['#F2B26B', '#B9753A', '#FFF3E2'], cat: ['#F7A45C', '#E07B2E', '#FFF6EA'], dino: ['#6CC66B', '#3F9B4B', '#E9F8D9'], hedgehog: ['#C99A6B', '#7A5536', '#FFF1DE'], otter: ['#9A6B4A', '#6E4A30', '#F4E3CF'] }[kind] || ['#F2B26B', '#B9753A', '#FFF3E2'];
+    const c = P[0], d = P[1], l = P[2], k = [0.62, 0.72, 0.82, 0.92, 1][stage - 1] || 1, ink = '#3b2a1a';
+    let back = '', ears = '', tail = '', face = '';
+    if (kind === 'dog') { ears = '<path d="M52 44 q-22 8 -14 46 q16 6 26 -18z" fill="' + d + '"/><path d="M148 44 q22 8 14 46 q-16 6 -26 -18z" fill="' + d + '"/>'; tail = '<path d="M150 128 q34 -10 26 -40" fill="none" stroke="' + c + '" stroke-width="14" stroke-linecap="round"/>'; }
+    else if (kind === 'cat') { ears = '<path d="M56 50 l-6 -40 l36 20z" fill="' + c + '"/><path d="M144 50 l6 -40 l-36 20z" fill="' + c + '"/><path d="M60 42 l-2 -20 l18 10z" fill="#FFC9B0"/><path d="M140 42 l2 -20 l-18 10z" fill="#FFC9B0"/>'; tail = '<path d="M150 150 q40 -6 30 -52" fill="none" stroke="' + d + '" stroke-width="12" stroke-linecap="round"/>';
+      face = '<g stroke="' + ink + '" stroke-width="2.5" stroke-linecap="round"><path d="M66 88 h-22"/><path d="M66 95 l-20 6"/><path d="M134 88 h22"/><path d="M134 95 l20 6"/></g><path d="M84 36 v12 M100 32 v14 M116 36 v12" stroke="' + d + '" stroke-width="5" stroke-linecap="round"/>'; }
+    else if (kind === 'dino') { back = '<path d="M64 30 l10 -18 l10 16 l12 -20 l12 20 l10 -16 l12 20z" fill="' + d + '"/><path d="M150 132 q44 6 40 40 q-30 4 -52 -14z" fill="' + c + '"/>'; face = '<circle cx="70" cy="52" r="5" fill="' + d + '"/><circle cx="128" cy="46" r="5" fill="' + d + '"/><path d="M92 104 l5 8 l5 -8z M106 104 l5 8 l5 -8z" fill="#fff"/>'; }
+    else if (kind === 'hedgehog') { back = '<path d="M30 150 l-16 -14 l20 -4 l-18 -18 l22 0 l-14 -22 l22 6 l-8 -24 l22 12 l-2 -26 l20 16 l6 -26 l14 22 l14 -22 l6 26 l20 -16 l-2 26 l22 -12 l-8 24 l22 -6 l-14 22 l22 0 l-18 18 l20 4 l-16 14z" fill="' + d + '"/>'; ears = '<circle cx="62" cy="40" r="11" fill="' + c + '"/><circle cx="138" cy="40" r="11" fill="' + c + '"/>'; }
+    else { ears = '<circle cx="58" cy="38" r="12" fill="' + d + '"/><circle cx="142" cy="38" r="12" fill="' + d + '"/>'; tail = '<path d="M146 150 q40 10 44 -22" fill="none" stroke="' + d + '" stroke-width="18" stroke-linecap="round"/>';
+      face = '<g stroke="' + ink + '" stroke-width="2.5" stroke-linecap="round"><path d="M70 92 l-22 -4"/><path d="M70 98 l-20 6"/><path d="M130 92 l22 -4"/><path d="M130 98 l20 6"/></g>'; }
+    const extra = (stage >= 3 ? '<path d="M62 118 h76" stroke="#F26A3D" stroke-width="9" stroke-linecap="round"/>' : '') + (stage >= 4 ? '<circle cx="100" cy="125" r="7" fill="#F5B301"/>' : '') +
+      (stage >= 5 ? '<path d="M74 28 l6 -22 l12 14 l8 -18 l8 18 l12 -14 l6 22z" fill="#F5B301" stroke="#D99A00" stroke-width="2" stroke-linejoin="round"/>' : '');
+    return '<svg viewBox="0 0 200 190" aria-hidden="true"><ellipse cx="100" cy="180" rx="' + Math.round(62 * k) + '" ry="7" fill="rgba(31,41,55,.10)"/><g transform="translate(100 180) scale(' + k + ') translate(-100 -180)">' +
+      back + tail + '<ellipse cx="100" cy="138" rx="50" ry="40" fill="' + c + '"/><ellipse cx="100" cy="146" rx="28" ry="26" fill="' + l + '"/><ellipse cx="74" cy="172" rx="16" ry="9" fill="' + c + '"/><ellipse cx="126" cy="172" rx="16" ry="9" fill="' + c + '"/>' +
+      ears + '<circle cx="100" cy="74" r="50" fill="' + c + '"/><ellipse cx="100" cy="92" rx="26" ry="20" fill="' + l + '"/>' +
+      '<circle cx="80" cy="68" r="7" fill="' + ink + '"/><circle cx="120" cy="68" r="7" fill="' + ink + '"/><circle cx="82.5" cy="65.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="65.5" r="2.4" fill="#fff"/>' +
+      '<ellipse cx="100" cy="84" rx="8" ry="6" fill="' + ink + '"/><path d="M88 96 q12 12 24 0" fill="none" stroke="' + ink + '" stroke-width="4" stroke-linecap="round"/>' + face + extra + '</g></svg>';
+  },
+  // 날짜별 횟수({ 'YYYY-MM-DD': 횟수 })에서 배지·동물에 쓰는 값 계산
+  stats: function(map){
+    const days = Object.keys(map).filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d) && map[d] > 0; }).sort();
+    const ut = function(d){ const p = d.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }, DAY = 86400000;
+    const monOf = function(t){ return t - ((new Date(t).getUTCDay() + 6) % 7) * DAY; };
+    let total = 0, d100 = 0, run = 0, best = 0, prev = null; const wk = {};
+    days.forEach(function(d){ const n = map[d], t = ut(d); total += n; if (n >= PETS.DAY100) d100++;
+      run = (prev != null && t - prev === DAY) ? run + 1 : 1; if (run > best) best = run; prev = t;
+      const m = monOf(t); wk[m] = (wk[m] || 0) + n; });
+    const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return { total: total, d100: d100, weeks: Object.keys(wk).filter(function(m){ return wk[m] >= PETS.WEEK; }).length, streak: best, thisWeek: wk[monOf(today)] || 0 };
+  },
+  key: function(sid){ return 'jr_pet_' + sid; },
+  load: function(sid){ try { const o = JSON.parse(localStorage.getItem(PETS.key(sid)) || '{}'), ok = PETS.KINDS.map(function(x){ return x[0]; });
+    return (Array.isArray(o.order) ? o.order : []).filter(function(k, i, a){ return ok.indexOf(k) >= 0 && a.indexOf(k) === i; }); } catch (e) { return []; } },
+  save: function(sid, order){ try { localStorage.setItem(PETS.key(sid), JSON.stringify({ order: order })); } catch (e) {} },
+  BADGES: [['total', '횟수', '#F26A3D', [1000, 5000, 10000], '회'], ['d100', '100회 날', '#2F9E8F', [5, 10, 20], '일'], ['weeks', '500회 적금', '#E0A100', [1, 4, 10], '주'], ['streak', '연속', '#1F2F5F', [3, 7, 14], '일']],
+  draw: function(sid, map){
+    const pc = document.getElementById('petCard'), bc = document.getElementById('badgeCard'); if (!pc || !bc) return;
+    const st = PETS.stats(map), N = PETS.KINDS.length, n = function(v){ return Number(v).toLocaleString(); };
+    // ---- 배지 ----
+    let got = 0, near = null;
+    const cells = PETS.BADGES.map(function(b){ return b[3].map(function(goal){
+      const on = st[b[0]] >= goal, left = goal - st[b[0]]; if (on) got++; else if (!near || left / goal < near.r) near = { r: left / goal, t: b[1] + ' ' + n(goal) + b[4] + ' (앞으로 ' + n(left) + b[4] + ')' };
+      return '<div class="bdg' + (on ? '' : ' off') + '"><div class="bdg-c" style="--c:' + (on ? b[2] : '#C9CED6') + '"><b>' + (b[4] === '회' ? n(goal) : goal + b[4]) + '</b></div><div class="bdg-l">' + b[1] + '</div><div class="bdg-s">' + (on ? '받았어요' : '앞으로 ' + n(left) + b[4]) + '</div></div>'; }).join(''); }).join('');
+    bc.innerHTML = '<h2>나의 배지 <span class="hint" style="font-weight:600">' + (got ? got + '개 받았어요' : '아직 없어요') + '</span></h2><div class="bdgs">' + cells + '</div>' +
+      (near ? '<p class="bdg-next"><b>가장 가까운 배지</b> · ' + near.t + '</p>' : '<p class="bdg-next"><b>배지를 모두 받았어요!</b></p>');
+    // ---- 동물 ----
+    const finished = Math.min(N, Math.floor(st.total / PETS.PER)), into = st.total - finished * PETS.PER;
+    let order = PETS.load(sid);
+    const doneRow = function(list){ return list.length ? '<div class="pet-done">' + list.map(function(k){ return '<span>' + PETS.pic(k, 5) + PETS.name(k) + '</span>'; }).join('') + '<span style="align-self:center">다 키운 동물 ' + list.length + '마리</span></div>' : ''; };
+    const again = '<button type="button" class="pet-again" id="petAgain">동물 다시 고르기</button>';
+    const bind = function(){ const a = document.getElementById('petAgain'); if (a) a.onclick = function(){ if (!window.confirm('고른 동물을 지우고 처음부터 다시 고를까요? 뛴 횟수와 자란 정도는 그대로예요.')) return; PETS.save(sid, []); PETS.draw(sid, map); }; };
+    const need = Math.min(N, finished + 1);   // 지금까지 골랐어야 할 동물 수 (다 키운 것 + 지금 키우는 것)
+    if (order.length < need) {
+      const past = order.length < finished;   // 다른 기기에서 이미 다 키운 동물을 다시 고르는 중
+      pc.innerHTML = '<h2>나의 동물</h2><p style="margin:0;font-weight:700">' + (past ? (order.length + 1) + '번째로 다 키운 동물을 골라 주세요 <span class="hint">(' + (order.length + 1) + '/' + finished + ')</span>' : (finished ? '다음에 키울 동물을 골라 주세요' : '어떤 동물을 키울까요?')) + '</p>' +
+        '<div class="pet-pick">' + PETS.KINDS.map(function(x){ const used = order.indexOf(x[0]) >= 0; return '<button type="button" data-pet="' + x[0] + '"' + (used ? ' disabled' : '') + '>' + PETS.pic(x[0], past ? 5 : 1) + x[1] + '</button>'; }).join('') + '</div>' +
+        '<p class="hint" style="margin:10px 0 0">' + (past ? '이 기기에서는 처음이라 한 번만 다시 골라요. 지금까지 ' + n(st.total) + '회를 뛰어서 ' + finished + '마리를 다 키웠어요.' : '줄넘기를 ' + n(PETS.PER) + '회 뛰면 다 자라요. 다 키우면 다른 동물을 고를 수 있어요.') + '</p>' + (order.length ? again : '');
+      Array.prototype.forEach.call(pc.querySelectorAll('[data-pet]'), function(b){ b.onclick = function(){ order.push(b.dataset.pet); PETS.save(sid, order); PETS.draw(sid, map); }; });
+      bind(); return;
+    }
+    if (finished >= N) {
+      pc.innerHTML = '<h2>나의 동물</h2><p class="pet-name">다섯 마리를 모두 키웠어요!</p><p class="hint" style="margin:4px 0 0">지금까지 ' + n(st.total) + '회를 뛰었어요. 정말 대단해요.</p>' + doneRow(order.slice(0, N)) + again;
+      bind(); return;
+    }
+    const kind = order[finished]; let stage = 1; PETS.STAGE_AT.forEach(function(v, i){ if (into >= v) stage = i + 1; });
+    const nextAt = stage < 5 ? PETS.STAGE_AT[stage] : PETS.PER, from = PETS.STAGE_AT[stage - 1], pct = Math.max(3, Math.min(100, Math.round((into - from) / (nextAt - from) * 100)));
+    const say = st.thisWeek >= PETS.WEEK ? '이번 주 ' + n(PETS.WEEK) + '회 채웠어요!' : (st.thisWeek > 0 ? '이번 주 ' + n(st.thisWeek) + '/' + n(PETS.WEEK) + '회 · 같이 뛰어요' : '이번 주에도 같이 뛰어요');
+    pc.innerHTML = '<h2>나의 동물</h2><div class="pet-row"><div class="pet-pic">' + PETS.pic(kind, stage) + '</div><div style="flex:1;min-width:0"><p class="pet-name">' + PETS.name(kind) + '</p><p class="hint pet-stage">' + stage + '단계 · ' + PETS.STAGES[stage - 1] + '</p>' +
+      '<div class="pet-say">' + say + '</div><div class="pet-bar"><i style="width:' + pct + '%"></i></div><div class="pet-bar-l"><span>' + (stage < 5 ? '다음 단계까지' : '다 키울 때까지') + '</span><b>' + n(nextAt - into) + '회</b></div></div></div>' +
+      '<div class="pet-stgs">' + PETS.STAGES.map(function(t, i){ return '<div class="pet-stg' + (i + 1 === stage ? ' on' : (i + 1 < stage ? ' done' : '')) + '"><b>' + (i + 1) + '</b>' + t + '</div>'; }).join('') + '</div>' +
+      doneRow(order.slice(0, finished)) + '<p class="hint" style="margin:10px 0 0">뛴 횟수가 쌓일수록 자라요. ' + n(PETS.PER) + '회를 채우면 다 키운 거예요.</p>' + again;
+    bind();
+  }
+};
+
 const LEVELS = {
   DEFAULT: [
     { name: '흰', color: '#FFFFFF', items: [['양발 모아 뛰기', '100'], ['번갈아 스텝', '50'], ['엇걸어 풀어 스텝', '10'], ['이중 뛰기', '20'], ['뒤로 뛰기', '30']] },
@@ -1579,6 +1696,7 @@ document.addEventListener('DOMContentLoaded', function(){
   </div>
 
   <div id="dataArea" style="display:none;">
+    <div class="pet-two"><div class="card" id="petCard"></div><div class="card" id="badgeCard"></div></div>
     <div class="card" id="myLevelCard" style="display:none;">
       <h2>나의 급수</h2>
       <div id="myLevel"></div>
@@ -2996,6 +3114,7 @@ function render(detail) {
   }
   const totalMap = {};
   approvedOnly.forEach(d => { totalMap[d.date] = (totalMap[d.date] || 0) + d.count; });
+  PETS.draw(studentId, totalMap);   // 2.14.0 동물 키우기 · 배지
 
   const datasets = [{
     label: '전체 누적',

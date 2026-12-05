@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jump Earth! 점퍼스 · 전국 줄넘기 현황판</title>
-<meta name="description" content="전국 학교가 함께 뛰는 한 달 줄넘기 현황판 — 학교 순위 · 꾸준히 뛴 친구 · 며칠 연속 · 한 번에 최고 연속">
+<meta name="description" content="전국 학교가 함께 뛰는 한 달 줄넘기 현황판 — 학교 순위 · 많이 뛴 친구 · 100회 넘게 뛴 날 · 주 500회 적금 · 며칠 연속">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="점퍼스">
 <meta property="og:title" content="Jump Earth! 점퍼스 · 전국 줄넘기 현황판">
-<meta property="og:description" content="전국 학교가 함께 뛰는 한 달 줄넘기 현황판 — 학교 순위 · 꾸준히 뛴 친구 · 며칠 연속 · 한 번에 최고 연속">
+<meta property="og:description" content="전국 학교가 함께 뛰는 한 달 줄넘기 현황판 — 학교 순위 · 많이 뛴 친구 · 100회 넘게 뛴 날 · 주 500회 적금 · 며칠 연속">
 <meta property="og:url" content="https://musicalpe.github.io/jumprope/board.html">
 <meta property="og:image" content="https://musicalpe.github.io/jumprope/img/og-board.jpg?v=4">
 <meta property="og:image:width" content="1200">
@@ -201,6 +201,16 @@
     .bw .hero-slogan span { margin: 0 .6em; }
   }
   td.nm { white-space: nowrap; }
+  /* 학생 순위 세 가지 (수집기 24판): 많이 뛴 친구 · 100회 넘게 뛴 날 · 주 500회 적금 — 넓으면 세 칸 나란히, 좁으면 위아래로 */
+  .rk3 { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; margin-bottom: 16px; }
+  .rk3 > .card { margin: 0; padding-left: 14px; padding-right: 14px; min-width: 0; }
+  .rk3 .card-head h2 { font-size: 1.12em; } .rk3 .card-head .hint { display: block; }
+  .rk3 table { width: 100%; } .rk3 th, .rk3 td { padding-left: 4px; padding-right: 4px; }
+  .rk3 th:first-child, .rk3 td:first-child { width: 34px; }
+  .rk3 td.nm { white-space: normal; } .rk3 .rk-sch { font-size: .8em; color: var(--muted); font-weight: 500; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .rk3 td.num .rk-now { display: block; font-size: .78em; color: var(--muted); font-weight: 500; white-space: nowrap; } .rk3 td.num .rk-now.ok { color: var(--coral-dark); font-weight: 700; }
+  .rk3 .more-btn { font-size: .82em; padding: 6px 10px; }
+  @media (min-width: 640px) and (max-width: 999.98px), (min-width: 1400px) { .rk3 { grid-template-columns: repeat(3, minmax(0,1fr)); } }
   .champ { display: inline-flex; vertical-align: -9px; margin-left: 6px; cursor: pointer; border-radius: 50%; filter: drop-shadow(0 1px 2px rgba(120,40,10,.18)); }
   .champ:hover, .champ:focus-visible { outline: 2px solid #F6C445; outline-offset: 1px; }
   .duel-news { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -603,6 +613,15 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
   document.addEventListener('click', function(e){ const b = e.target.closest && e.target.closest('[data-dpage]'); if (!b || b.disabled) return; duelPage = +b.dataset.dpage; const el = $('duelCard'); if (el && DUELS) el.innerHTML = duelHtml(DUELS); });   // DUELS = 지금 고른 달
   const STU_HEAD = '<tr><th>순위</th><th>이름</th><th>학교</th><th class="num">횟수</th><th class="num hide-sm">📷</th></tr>';
   const stuRow = function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm">' + '<b>' + esc(x.n) + '</b>' + gradeSub(x) + champS(x) + '</td><td>' + schHtml(x.school) + '</td><td class="num mono">' + n(x.c) + '</td><td class="num mono hide-sm">' + n(x.cam) + '</td></tr>'; };
+  // 학생 순위 세 가지 (수집기 24판)
+  const SHOW_RK = 5;   // 세 칸에 바로 보이는 학생 수 (나머지는 팝업으로 50등까지)
+  const nowCell = function(x, goal){ return x.now >= goal ? '<span class="rk-now ok">이번 주 달성</span>' : (x.now > 0 ? '<span class="rk-now mono">이번 주 ' + n(x.now) + '/' + n(goal) + '</span>' : ''); };
+  const rkRow = function(val){ return function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + '<div class="rk-sch">' + schHtml(x.school) + '</div></td><td class="num">' + val(x) + '</td></tr>'; }; };
+  const RK_HEAD = function(v){ return '<tr><th>순위</th><th>이름</th><th class="num">' + v + '</th></tr>'; };
+  const D100_HEAD = '<tr><th>순위</th><th>이름</th><th>학교</th><th class="num">100회 넘긴 날</th><th class="num hide-sm">횟수</th></tr>';
+  const d100Row = function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + '</td><td>' + schHtml(x.school) + '</td><td class="num"><b class="mono">' + n(x.d100) + '일</b></td><td class="num mono hide-sm">' + n(x.c) + '</td></tr>'; };
+  const savHead = function(now){ return '<tr><th>순위</th><th>이름</th><th>학교</th>' + (now ? '<th class="num">이번 주</th>' : '') + '<th class="num">달성한 주</th><th class="num hide-sm">적금</th></tr>'; };
+  const savRowOf = function(now, goal){ return function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + '</td><td>' + schHtml(x.school) + '</td>' + (now ? '<td class="num">' + (x.now >= goal ? '<b style="color:var(--coral-dark)">달성</b>' : (x.now > 0 ? '<span class="mono">' + n(x.now) + '/' + n(goal) + '</span>' : '–')) + '</td>' : '') + '<td class="num"><b class="mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</b></td><td class="num mono hide-sm">' + n(x.sv) + '</td></tr>'; }; };
   // 꾸준히 뛴 친구 (수집기 22판): 하루 100회 넘게 뛴 날 수 — 총 횟수는 여기에 보이지 않음
   const steadyHead = function(now){ return '<tr><th>이름</th><th>학교</th>' + (now ? '<th class="num">이번 주</th>' : '') + '<th class="num">달성한 주</th></tr>'; };
   const twCell = function(x, days){ return x.tw >= days ? '<b style="color:var(--coral-dark)">달성</b>' : (x.tw > 0 ? '<span class="mono">' + x.tw + '/' + days + '일</span>' : '–'); };
@@ -611,8 +630,11 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
   const runRow = function(x){ return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankCell(x._r) + '</td><td class="nm">' + '<b>' + esc(x.n) + '</b>' + gradeSub(x) + champ('run', x) + '</td><td>' + schHtml(x.school) + '</td><td class="num"><b class="mono">' + x.run + '일</b>' + (x.live ? ' <span class="run-live">이어 가는 중</span>' : '') + '</td><td class="num mono hide-sm">' + n(x.c) + '</td></tr>'; };
   const IN_HEAD = '<tr><th>학교 안 순위</th><th>이름</th><th class="num">횟수</th><th class="num">전국</th><th class="num hide-sm">뛴 날</th><th class="num hide-sm">📷</th></tr>';
   const IN_HEAD_S = '<tr><th>학교 안 순위</th><th>이름</th><th class="num">횟수</th><th class="num">달성한 주</th><th class="num hide-sm">뛴 날</th><th class="num hide-sm">📷</th></tr>';   // 수집기 22판: 전국 등수 대신 달성한 주
-  const inHead = function(st){ return st.length && st[0].wk != null ? IN_HEAD_S : IN_HEAD; };
-  const inRow = function(x){ const sd = x.wk != null; return '<tr><td>' + rankHtml(x._r) + '</td><td class="nm">' + '<b>' + esc(x.n) + '</b>' + gradeSub(x) + champS(x) + '</td><td class="num mono">' + n(x.c) + '</td><td class="num mono">' + (sd ? (x.wk > 0 ? x.wk + '주' : '–') : (x.nr ? n(x.nr) + '등' : '–')) + '</td><td class="num mono hide-sm">' + x.days + '일</td><td class="num mono hide-sm">' + n(x.cam) + '</td></tr>'; };
+  const IN_HEAD_3 = '<tr><th>학교 안 순위</th><th>이름</th><th class="num">횟수</th><th class="num">100회 넘긴 날</th><th class="num">적금 달성</th><th class="num hide-sm">뛴 날</th><th class="num hide-sm">📷</th></tr>';   // 수집기 24판
+  const inHead = function(st){ return st.length && st[0].d100 != null ? IN_HEAD_3 : (st.length && st[0].wk != null ? IN_HEAD_S : IN_HEAD); };
+  const inRow = function(x){ const sd = x.wk != null;
+    if (x.d100 != null) return '<tr><td>' + rankHtml(x._r) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + gradeSub(x) + champS(x) + '</td><td class="num mono">' + n(x.c) + '</td><td class="num mono">' + (x.d100 > 0 ? x.d100 + '일' : '–') + '</td><td class="num mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</td><td class="num mono hide-sm">' + x.days + '일</td><td class="num mono hide-sm">' + n(x.cam) + '</td></tr>';
+    return '<tr><td>' + rankHtml(x._r) + '</td><td class="nm">' + '<b>' + esc(x.n) + '</b>' + gradeSub(x) + champS(x) + '</td><td class="num mono">' + n(x.c) + '</td><td class="num mono">' + (sd ? (x.wk > 0 ? x.wk + '주' : '–') : (x.nr ? n(x.nr) + '등' : '–')) + '</td><td class="num mono hide-sm">' + x.days + '일</td><td class="num mono hide-sm">' + n(x.cam) + '</td></tr>'; };
   // 등수 칸: 50등 밖(전국 1,030등 등)도 숫자로
   const rankCell = function(r){ return r > 99 ? '<span class="rank wide">' + n(r) + '</span>' : rankHtml(r); };
   const SHOW_BEST = 5;   // 왼쪽 칸이라 5등까지만 바로 보이고 나머지는 팝업
@@ -673,6 +695,16 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
       if (st[0].nb == null) return { rows: nat.filter(function(x){ return x.pid === me; }), note: '전국 ' + nat.length + '등 안에 든 우리 학교 학생이에요' };
       return { rows: st.filter(function(x){ return x.best > 0; }).sort(function(a, b){ return b.best - a.best || b.c - a.c; })
         .map(function(x){ return Object.assign({}, x, base, { _r: x.nb }); }), note: '우리 학교 학생의 전국 등수예요 (최고 연속 기록이 있는 ' + n(d.bestTotal) + '명 중)' };
+    }
+    if (kind === 'd100') {
+      if (st[0].dr == null) return { rows: nat.filter(function(x){ return x.pid === me; }), note: '전국 ' + nat.length + '등 안에 든 우리 학교 학생이에요' };
+      return { rows: st.filter(function(x){ return x.d100 > 0; }).sort(function(a, b){ return b.d100 - a.d100 || b.c - a.c; })
+        .map(function(x){ return Object.assign({}, x, base, { _r: x.dr }); }), note: '우리 학교 학생의 전국 등수예요 (하루 100회를 넘긴 날이 있는 ' + n(d.days100Total) + '명 중)' };
+    }
+    if (kind === 'sav') {
+      if (st[0].sr == null) return { rows: nat.filter(function(x){ return x.pid === me; }), note: '전국 ' + nat.length + '등 안에 든 우리 학교 학생이에요' };
+      return { rows: st.filter(function(x){ return x.sv > 0; }).sort(function(a, b){ return b.sw - a.sw || b.sv - a.sv; })
+        .map(function(x){ return Object.assign({}, x, base, { _r: x.sr }); }), note: '우리 학교 학생의 전국 등수예요 (적금을 쌓은 ' + n(d.savingsTotal) + '명 중)' };
     }
     if (kind === 'wk') {
       if (st[0].wk == null) return { rows: nat.filter(function(x){ return x.pid === me; }), note: '전국 목록 안에 든 우리 학교 학생이에요' };
@@ -793,8 +825,21 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
 
     // 전국 학생 순위: 10등까지, 나머지는 팝업(10명씩, 50등까지)
     const steadyOn = Array.isArray(data.steady), SMIN = data.steadyMin || 100, SDAYS = data.steadyDays || 5, sNow = !!data.steadyNow;
-    const st = steadyOn ? data.steady : ranked(data.students || [], 'c');
-    if (steadyOn) {
+    const rk3On = Array.isArray(data.days100) && Array.isArray(data.savings), GOAL = data.saveGoal || 500;
+    const st = rk3On ? ranked(data.students || [], 'c') : (steadyOn ? data.steady : ranked(data.students || [], 'c'));
+    if (rk3On) {
+      // 학생 순위 세 가지 (수집기 24판): 많이 뛴 친구 · 100회 넘게 뛴 날 · 주 500회 적금
+      const dd = ranked(data.days100, 'd100'), sv = ranked(data.savings, 'sw'), nowOn = data.month === data.current;
+      const box = function(id, title, hint, rows, head, row, more, empty){
+        return '<div class="card"><div class="card-head"><div><h2>' + title + '</h2><span class="hint">' + hint + '</span></div></div>' +
+          (rows.length ? '<div class="table-wrap">' + table(head, rows.slice(0, SHOW_RK), row) + '</div><div class="more-row"><button type="button" class="more-btn" id="' + id + '">' + (rows.length > SHOW_RK ? rows.length + '등까지 · 이름 찾기 →' : '이름 찾기 →') + '</button></div>' : '<div class="empty">' + empty + '</div>') + '</div>';
+      };
+      html += '<div class="rk3 o-stu">' +
+        box('stuMore', '많이 뛴 친구', mLabel(data.month) + ' 동안 뛴 횟수 합계', st, RK_HEAD('횟수'), rkRow(function(x){ return '<b class="mono">' + n(x.c) + '회</b>'; }), '', '아직 기록이 없어요.') +
+        box('d100More', SMIN + '회 넘게 뛴 날', '하루 ' + SMIN + '회를 넘긴 날 수', dd, RK_HEAD('날 수'), rkRow(function(x){ return '<b class="mono">' + n(x.d100) + '일</b>'; }), '', '아직 하루 ' + SMIN + '회를 넘긴 친구가 없어요.') +
+        box('savMore', '주 ' + n(GOAL) + '회 적금', '한 주(월~일)에 ' + n(GOAL) + '회를 채우면 달성', sv, RK_HEAD('달성한 주'), rkRow(function(x){ return '<b class="mono">' + (x.sw > 0 ? x.sw + '주' : '–') + '</b>' + (nowOn ? nowCell(x, GOAL) : ''); }), '', '아직 적금을 시작한 친구가 없어요.') +
+        '</div>';
+    } else if (steadyOn) {
       html += '<div class="card o-stu"><div class="card-head"><div><h2>꾸준히 뛴 친구</h2><span class="hint">평일 ' + SDAYS + '일, 하루 ' + SMIN + '회 넘게 뛰면 그 주 달성 · 주말은 쉬어요</span></div></div>';
       if (!st.length) html += '<div class="empty"><span style="display:inline-block">아직 하루 ' + SMIN + '회를 넘긴 친구가 없어요.</span><br><span style="display:inline-block">첫 주인공이 되어 보세요!</span></div>';
       else {
@@ -836,8 +881,10 @@ const LAUREL_W = '<path d="M 74.7 169.5 L 53.9 157.9 L 37.8 140.1 L 28.3 118.3 L
     const subOf = function(t){ return mLabel(data.month) + (data.grade ? ' · ' + esc(gLab(data.grade)) : '') + t; };
     $('bestMore') && $('bestMore').addEventListener('click', function(){ const rb = ranked(data.ropeBest || [], 'best'); rankPopup({ title: '한 번에 최고 연속 · ' + rb.length + '등까지', sub: subOf(' · 걸리지 않고 이어 뛴 가장 많은 수'), rows: rb, head: BEST_HEAD, row: bestRow, mine: me ? function(){ return mineRows('best', rb); } : null }); });
     $('runMore') && $('runMore').addEventListener('click', function(){ const sk = ranked(data.streaks || [], 'run'); rankPopup({ title: '며칠 연속 뛰었나 · ' + sk.length + '등까지', sub: subOf(' · 이어서 뛴 날 수'), rows: sk, head: RUN_HEAD, row: runRow, mine: me ? function(){ return mineRows('run', sk); } : null }); });
+    $('d100More') && $('d100More').addEventListener('click', function(){ const dd = ranked(data.days100 || [], 'd100'), mn = data.steadyMin || 100; rankPopup({ title: mn + '회 넘게 뛴 날 · ' + dd.length + '등까지', sub: subOf(' · 하루 ' + mn + '회를 넘긴 날 수'), rows: dd, head: D100_HEAD, row: d100Row, mine: me ? function(){ return mineRows('d100', dd); } : null }); });
+    $('savMore') && $('savMore').addEventListener('click', function(){ const sv = ranked(data.savings || [], 'sw'), g = data.saveGoal || 500, now = data.month === data.current; rankPopup({ title: '주 ' + n(g) + '회 적금 · ' + sv.length + '등까지', sub: subOf(' · 달성한 주가 많은 순, 같으면 적금(주마다 최대 ' + n(g) + '회)이 많은 순'), rows: sv, head: savHead(now), row: savRowOf(now, g), mine: me ? function(){ return mineRows('sav', sv); } : null }); });
     $('stuMore') && $('stuMore').addEventListener('click', function(){
-      if (Array.isArray(data.steady)) { const sd = data.steady, now = !!data.steadyNow, dy = data.steadyDays || 5; rankPopup({ title: '꾸준히 뛴 친구 · ' + sd.length + '명', sub: subOf(' · 평일 ' + dy + '일, 하루 ' + (data.steadyMin || 100) + '회 넘게 뛰면 그 주 달성'), rows: sd, head: steadyHead(now), row: steadyRowOf(now, dy), mine: me ? function(){ return mineRows('wk', sd); } : null }); return; }
+      if (!Array.isArray(data.days100) && Array.isArray(data.steady)) { const sd = data.steady, now = !!data.steadyNow, dy = data.steadyDays || 5; rankPopup({ title: '꾸준히 뛴 친구 · ' + sd.length + '명', sub: subOf(' · 평일 ' + dy + '일, 하루 ' + (data.steadyMin || 100) + '회 넘게 뛰면 그 주 달성'), rows: sd, head: steadyHead(now), row: steadyRowOf(now, dy), mine: me ? function(){ return mineRows('wk', sd); } : null }); return; }
       const st = ranked(data.students || [], 'c'); rankPopup({ title: '전국 학생 순위 · ' + st.length + '등까지', sub: subOf(' 동안 뛴 횟수 합계'), rows: st, head: STU_HEAD, row: stuRow, mine: me ? function(){ return mineRows('c', st); } : null }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-insch]'), function(b){
       b.addEventListener('click', function(e){

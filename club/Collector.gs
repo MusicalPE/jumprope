@@ -24,9 +24,10 @@
  *              Rows = [[학생키, 가린이름, 학년, 게임, 난이도, 정답착지, 시도, 플레이초, 완주판수, 완주정답, 완주시도], ...]
  *************************************************************/
 
-const COLLECTOR_VERSION = 23;  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
+const COLLECTOR_VERSION = 24;  // 24: 학생 순위 세 가지 — 많이 뛴 친구(총 횟수) · 100회 넘게 뛴 날 수 · 주 500회 적금(달성한 주 수)  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
 const TZ_ = 'Asia/Seoul';
 const STEADY_MIN = 100;   // 하루에 이만큼 넘게 뛰어야 '꾸준히 뛴 날' 하루로 침 (꾸준히 해서 효과가 있을 만한 양)
+const SAVE_GOAL = 500;     // 주 500회 적금: 한 주(월~일)에 이만큼 채우면 그 주 달성. 적금 합계는 주마다 여기까지만 쌓임
 const STEADY_DAYS = 5;    // 한 주(월~금)에 이만큼의 날을 채우면 그 주 '달성'. 주말은 세지 않음(쉬는 날)
 // 'YYYY-MM-DD' 날짜 계산 (시간대와 무관하게 날짜만 다룸)
 function ymdAdd_(d, n) { const p = String(d).split('-'); const t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return t.toISOString().slice(0, 10); }
@@ -34,15 +35,16 @@ function ymdDow_(d) { const p = String(d).split('-'); return new Date(Date.UTC(+
 function ymdMonday_(d) { return ymdAdd_(d, -((ymdDow_(d) + 6) % 7)); }
 // 그 달에 속한 주(금요일이 그 달에 있는 주)와 이번 주의 평일 날짜 → 그 주 월요일
 function steadyWeeks_(month) {
-  const map = {}, weeks = [], today = today_(), cur = month === month_(today) ? ymdMonday_(today) : '';
+  const map = {}, all = {}, weeks = [], today = today_(), cur = month === month_(today) ? ymdMonday_(today) : '';
   let mon = ymdMonday_(month + '-01');
   for (let i = 0; i < 6; i++, mon = ymdAdd_(mon, 7)) {
     const own = month_(ymdAdd_(mon, 4)) === month;
     if (!own && mon !== cur) continue;
     if (own) weeks.push(mon);
     for (let k = 0; k < 5; k++) map[ymdAdd_(mon, k)] = mon;
+    for (let k = 0; k < 7; k++) all[ymdAdd_(mon, k)] = mon;   // 24판: 주 500회 적금은 주말까지 (월~일)
   }
-  return { map: map, weeks: weeks, cur: cur };
+  return { map: map, all: all, weeks: weeks, cur: cur };
 }
 const SH_SCHOOLS = 'Schools';
 const SH_DAILY = 'Daily';
@@ -328,12 +330,12 @@ function aliasOf_(schools) { const a = {}; Object.keys(schools).forEach(function
 // 한 달치를 학교별·학생별로 묶기
 // grade 가 있으면 그 학년 학생만 묶음 (학년별 순위). 1인당 평균·참여율은 학년별 등록 수를 보낸 학교만 순위
 function aggregateMonth_(month, schools, dv, grade) {
-  const by = {}, SW = steadyWeeks_(month), wd = {};   // wd[학교][학생][주 월요일][날짜] = 1 (평일에 STEADY_MIN 넘긴 날)
+  const by = {}, SW = steadyWeeks_(month), wd = {}, ws = {};   // ws[학교][학생][주 월요일] = 그 주에 뛴 횟수(월~일) · wd[학교][학생][주 월요일][날짜] = 1 (평일에 STEADY_MIN 넘긴 날)
   for (let i = 1; i < dv.length; i++) {
     const raw = String(dv[i][0]);
     const d = fmtDate_(dv[i][1]);
-    const inMonth = month_(d) === month, wkKey = SW.map[d];
-    if ((!inMonth && !wkKey) || !schools[raw] || schools[raw].hidden) continue;
+    const inMonth = month_(d) === month, wkKey = SW.map[d], wkAll = SW.all[d];
+    if ((!inMonth && !wkAll) || !schools[raw] || schools[raw].hidden) continue;
     const pid = schools[raw].canon;   // 같은 학교 여러 반 시트는 한 학교로
     let list = [];
     try { list = JSON.parse(dv[i][5] || '[]'); } catch (e) {}
@@ -344,6 +346,11 @@ function aggregateMonth_(month, schools, dv, grade) {
       const a = wd[pid] || (wd[pid] = {}), b = a[r[0]] || (a[r[0]] = {}), c = b[wkKey] || (b[wkKey] = {});
       c[d] = 1;
     });
+    if (wkAll) list.forEach(function (r) {
+      const n = Number(r[3]) || 0; if (n <= 0) return;
+      const a = ws[pid] || (ws[pid] = {}), b = a[r[0]] || (a[r[0]] = {});
+      b[wkAll] = (b[wkAll] || 0) + n;
+    });
     if (!inMonth) continue;   // 달 밖 날짜(그 주의 앞쪽 평일)는 주 달성 계산에만 씀
     let s = by[pid];
     if (!s) s = by[pid] = { total: 0, camera: 0, days: 0, dset: {}, st: {} };
@@ -351,8 +358,8 @@ function aggregateMonth_(month, schools, dv, grade) {
     list.forEach(function (r) {
       const c = Number(r[3]) || 0, cam = Number(r[4]) || 0, best = Number(r[5]) || 0;
       s.total += c; s.camera += cam;
-      const x = s.st[r[0]] || (s.st[r[0]] = { k: r[0], n: r[1], g: r[2], c: 0, cam: 0, days: 0, best: 0, ds: {} });
-      x.n = r[1]; x.g = r[2]; x.c += c; x.cam += cam; x.days++; if (c > 0) x.ds[d] = 1; if (best > x.best) x.best = best;
+      const x = s.st[r[0]] || (s.st[r[0]] = { k: r[0], n: r[1], g: r[2], c: 0, cam: 0, days: 0, best: 0, d100: 0, ds: {} });
+      x.n = r[1]; x.g = r[2]; x.c += c; x.cam += cam; x.days++; if (c >= STEADY_MIN) x.d100++; if (c > 0) x.ds[d] = 1; if (best > x.best) x.best = best;
     });
   }
   const list = Object.keys(by).map(function (pid) {
@@ -361,6 +368,10 @@ function aggregateMonth_(month, schools, dv, grade) {
       const w = (wd[pid] || {})[k] || {};   // 달성한 주 수 · 이번 주에 뛴 평일 수
       x.wk = SW.weeks.filter(function (m) { return Object.keys(w[m] || {}).length >= STEADY_DAYS; }).length;
       x.tw = SW.cur ? Object.keys(w[SW.cur] || {}).length : 0;
+      const v = (ws[pid] || {})[k] || {};   // 24판 주 500회 적금: 달성한 주 수 · 적금 합계(주마다 최대 SAVE_GOAL) · 이번 주에 쌓은 횟수
+      x.sw = SW.weeks.filter(function (m) { return (v[m] || 0) >= SAVE_GOAL; }).length;
+      x.sv = SW.weeks.reduce(function (a, m) { return a + Math.min(v[m] || 0, SAVE_GOAL); }, 0);
+      x.now = SW.cur ? (v[SW.cur] || 0) : 0;
       return x; }).sort(function (a, b) { return b.c - a.c; });
     const participants = students.length;
     const gReg = grade ? (Number(info.regByGrade[grade]) || 0) : info.registered;
@@ -396,6 +407,24 @@ function nationalStudents_(schools, n) {
   });
   all.sort(function (a, b) { return b.c - a.c; });
   return all.slice(0, n);
+}
+// 24판: 100회 넘게 뛴 날 수 순위 (같은 날 수면 같은 등수 · 보이는 순서는 총 횟수가 많은 순)
+function nationalDays100_(schools, n) {
+  const all = [];
+  schools.forEach(function (s) { s.students.forEach(function (x) { if (x.d100 > 0) all.push({ n: x.n, g: x.g, d100: x.d100, c: x.c, pid: s.pid, school: s.label }); }); });
+  all.sort(function (a, b) { return b.d100 - a.d100 || b.c - a.c; });
+  const out = all.slice(0, n);
+  out.forEach(function (x, i) { x.rank = (i > 0 && out[i - 1].d100 === x.d100) ? out[i - 1].rank : i + 1; });
+  return { list: out, total: all.length };
+}
+// 24판: 주 500회 적금 순위 — 달성한 주가 많은 순, 같으면 적금 합계(주마다 최대 500)가 많은 순. 둘 다 같으면 같은 등수
+function nationalSavings_(schools, n) {
+  const all = [];
+  schools.forEach(function (s) { s.students.forEach(function (x) { if (x.sv > 0 || x.now > 0) all.push({ n: x.n, g: x.g, sw: x.sw, sv: x.sv, now: x.now, pid: s.pid, school: s.label }); }); });
+  all.sort(function (a, b) { return b.sw - a.sw || b.sv - a.sv || b.now - a.now; });
+  const out = all.slice(0, n);
+  out.forEach(function (x, i) { x.rank = (i > 0 && out[i - 1].sw === x.sw && out[i - 1].sv === x.sv) ? out[i - 1].rank : i + 1; });
+  return { list: out, total: all.length };
 }
 // 꾸준히 뛴 친구: 평일 STEADY_DAYS 일을 하루 STEADY_MIN 회 넘게 뛰면 그 주 달성. 순위가 아니라 달성 여부라 등수를 매기지 않음
 // 보여 주는 순서는 달성한 주가 많은 순 → 이번 주 뛴 날이 많은 순 → 이름순 (총 횟수는 순서에도 표시에도 쓰지 않음)
@@ -491,7 +520,7 @@ function getBoard_(month, grade) {
   const dv = dailySheet_().getDataRange().getValues();
   const info = loadSchools_();
   const schools = aggregateMonth_(month, info, dv, grade);
-  const steady = nationalSteady_(schools, 50);
+  const steady = nationalSteady_(schools, 50), d100 = nationalDays100_(schools, 50), sav = nationalSavings_(schools, 50);
   const out = {
     month: month, current: cur, updated: new Date().toISOString(),
     grade: grade, grades: gradesIn_(month, dv), allTime: allTime_(dv, info),
@@ -506,6 +535,7 @@ function getBoard_(month, grade) {
     students: nationalStudents_(schools, 50),
     steady: steady.list, steadyTotal: steady.total, steadyWeek: steady.week, steadyMonth: steady.month, steadyMin: STEADY_MIN, steadyDays: STEADY_DAYS,
     steadyNow: month === month_(today_()),   // 이번 달을 보고 있을 때만 '이번 주' 칸을 보여 줌
+    days100: d100.list, days100Total: d100.total, savings: sav.list, savingsTotal: sav.total, saveGoal: SAVE_GOAL,   // 24판: 학생 순위 세 가지
     big: nationalStudents_(schools, 3),      // 많이 뛴 친구 (총 횟수 상위 3명) — 순위표가 아니라 한 줄로만 알림
     streaks: nationalStreaks_(schools, 50, month === cur),
     ropeBest: nationalBest_(schools, 50),
@@ -543,15 +573,16 @@ function getSchool_(pid, month, grade) {
   const schools = aggregateMonth_(month, loadSchools_(), dailySheet_().getDataRange().getValues(), grade);
   const s = schools.filter(function (x) { return x.pid === pid; })[0];
   // 전국 등수: 50등 밖이어도 우리 학교 학생이 전국 몇 등인지 (같은 횟수·같은 날 수면 같은 등수)
-  const allC = [], allR = [], allB = [];
-  schools.forEach(function (x) { x.students.forEach(function (y) { allC.push(y.c); if (y.run >= 2) allR.push(y.run); if (y.best > 0) allB.push(y.best); }); });
+  const allC = [], allR = [], allB = [], allD = [], allS = [];
+  const sKey = function (y) { return y.sw * 100000 + y.sv; };   // 적금: 달성한 주 수 → 적금 합계
+  schools.forEach(function (x) { x.students.forEach(function (y) { allC.push(y.c); if (y.run >= 2) allR.push(y.run); if (y.best > 0) allB.push(y.best); if (y.d100 > 0) allD.push(y.d100); if (y.sv > 0) allS.push(sKey(y)); }); });
   const desc = function (a, b) { return b - a; };
-  allC.sort(desc); allR.sort(desc); allB.sort(desc);
+  allC.sort(desc); allR.sort(desc); allB.sort(desc); allD.sort(desc); allS.sort(desc);
   const rankIn = function (arr, v) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] > v) lo = m + 1; else hi = m; } return lo + 1; };
   const out = s ? {
     month: month, grade: grade, schoolsTotal: schools.length, school: schoolRow_(s),
-    studentsTotal: allC.length, runTotal: allR.length, bestTotal: allB.length, steadyMin: STEADY_MIN, steadyDays: STEADY_DAYS,
-    students: s.students.map(function (x) { return { n: x.n, g: x.g, c: x.c, cam: x.cam, days: x.days, wk: x.wk, tw: x.tw, run: x.run, best: x.best, nr: rankIn(allC, x.c), rr: x.run >= 2 ? rankIn(allR, x.run) : 0, nb: x.best > 0 ? rankIn(allB, x.best) : 0 }; })
+    studentsTotal: allC.length, runTotal: allR.length, bestTotal: allB.length, steadyMin: STEADY_MIN, steadyDays: STEADY_DAYS, saveGoal: SAVE_GOAL, days100Total: allD.length, savingsTotal: allS.length,
+    students: s.students.map(function (x) { return { n: x.n, g: x.g, c: x.c, cam: x.cam, days: x.days, wk: x.wk, tw: x.tw, run: x.run, best: x.best, d100: x.d100, sw: x.sw, sv: x.sv, now: x.now, dr: x.d100 > 0 ? rankIn(allD, x.d100) : 0, sr: x.sv > 0 ? rankIn(allS, sKey(x)) : 0, nr: rankIn(allC, x.c), rr: x.run >= 2 ? rankIn(allR, x.run) : 0, nb: x.best > 0 ? rankIn(allB, x.best) : 0 }; })
   } : { month: month, grade: grade, schoolsTotal: schools.length, studentsTotal: allC.length, runTotal: allR.length, bestTotal: allB.length, school: null, students: [] };
   const text = JSON.stringify(out);
   if (text.length < 95000) cache.put(ck, text, BOARD_CACHE_SEC);
@@ -577,12 +608,12 @@ function getHall_(month) {
   const want = list.indexOf(String(month || '')) >= 0 ? String(month) : (list[0] || '');
   let detail = null;
   if (want) {
-    const hit = cache.get('hall9|' + want);
+    const hit = cache.get('hall10|' + want);
     if (hit) detail = JSON.parse(hit);
     else {
       detail = hallMonth_(want, loadSchools_(), rows());
       const text = JSON.stringify(detail);
-      if (text.length < 95000) cache.put('hall9|' + want, text, want === prevMonth_(cur) ? 3600 : HALL_CACHE_SEC);
+      if (text.length < 95000) cache.put('hall10|' + want, text, want === prevMonth_(cur) ? 3600 : HALL_CACHE_SEC);
     }
   }
   return { current: cur, updated: new Date().toISOString(), minRegistered: MIN_REGISTERED_FOR_RATIO, list: list, month: detail, alias: aliasOf_(loadSchools_()) };
@@ -618,6 +649,7 @@ function hallMonth_(m, schoolsInfo, dv) {
     students50: st50,
     streaks50: (function () { return nationalStreaks_(schools, 50, false).map(function (x) { delete x.live; return x; }); })(),
     best50: nationalBest_(schools, 50),   // 13판: 한 번에 최고 연속
+    days50: nationalDays100_(schools, 50).list, savings50: nationalSavings_(schools, 50).list.map(function (x) { delete x.now; return x; }), saveGoal: SAVE_GOAL,   // 24판
     schools50: { total: top50(schools, 'total'), avg: top50(schools, 'avg'), rate: top50(schools, 'rate') },
     // 학교별 학생 1~3등 (학교 안 순위)
     inSchool: schools.slice(0, 30).map(function (s) {
@@ -632,7 +664,7 @@ function refreshCache() {
   const months = monthsIn_(dailySheet_().getDataRange().getValues());
   const cur = month_(today_());
   const keys = ['hall|list|' + cur, 'board|' + cur, 'alltime'];
-  months.forEach(function (m) { keys.push('hall|' + m, 'hall8|' + m, 'hall9|' + m, 'board|' + m); GRADES_.forEach(function (g) { keys.push('board|' + m + '|' + g); }); });
+  months.forEach(function (m) { keys.push('hall|' + m, 'hall8|' + m, 'hall9|' + m, 'hall10|' + m, 'board|' + m); GRADES_.forEach(function (g) { keys.push('board|' + m + '|' + g); }); });
   c.removeAll(keys);
   return keys.length;
 }

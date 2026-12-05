@@ -289,6 +289,8 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
     }).join('') : '<p class="hint" style="margin:0;">해당 클럽 없음</p>') + '</div>';
   }
 
+  function table50(list, head, val){ return '<table><thead><tr><th>순위</th><th>이름</th><th>클럽</th><th class="num">' + head + '</th></tr></thead><tbody>' + list.map(function(x){
+    return '<tr' + (x.pid === me ? ' class="me"' : '') + '><td>' + rankHtml(x.rank) + '</td><td class="nm"><b>' + esc(x.n) + '</b>' + (x.g ? ' <span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + '</td><td>' + schHtml(x.school) + '</td><td class="num">' + val(x) + '</td></tr>'; }).join('') + '</tbody></table>'; }
   /* 우리 클럽 1~3등 + 50등까지 보기 (다른 클럽 목록은 보여 주지 않음 — 클럽이 늘어도 길어지지 않게) */
   const mineData = {};   // 달 → 우리 클럽 학생 전체(수집기 ?api=school)
   function mineRank(list){ let r = 0; return list.map(function(x, i){ r = (i > 0 && list[i - 1].c === x.c) ? r : i + 1; return Object.assign({ rank: r }, x); }); }
@@ -363,6 +365,13 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
         }).join('') : '<p class="hint" style="margin:0;">기록 없음</p>') +
         ((m.students50 || []).length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="stu" data-m="' + m.month + '">전국 학생 ' + m.students50.length + '등까지 보기 →</button></div>' : '') + '</div>' +
         (me ? '<div class="podium stars mine" id="mine-' + m.month + '">' + mineCard(m) + '</div>' : '') +
+        // 수집기 24판: 100회 넘게 뛴 날 · 주 500회 적금 1~3등
+        (Array.isArray(m.days50) && m.days50.length ? '<div class="podium stars"><h3>📅 100회 넘게 뛴 날 1~3등</h3>' + m.days50.filter(function(x){ return x.rank <= 3; }).map(function(x){
+          return '<div class="pl' + (x.pid === me ? ' me' : '') + '">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + n(x.d100) + '일</span></div>'; }).join('') +
+          (m.days50.length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="d100" data-m="' + m.month + '">' + m.days50.length + '등까지 보기 →</button></div>' : '') + '</div>' : '') +
+        (Array.isArray(m.savings50) && m.savings50.some(function(x){ return x.sw > 0; }) ? '<div class="podium stars"><h3>🐷 주 ' + n(m.saveGoal || 500) + '회 적금 1~3등</h3>' + m.savings50.filter(function(x){ return x.rank <= 3 && x.sw > 0; }).map(function(x){
+          return '<div class="pl' + (x.pid === me ? ' me' : '') + '">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + x.sw + '주 달성</span></div>'; }).join('') +
+          (m.savings50.length > 3 ? '<div style="text-align:center;"><button type="button" class="more-btn" data-more="sav" data-m="' + m.month + '">' + m.savings50.length + '등까지 보기 →</button></div>' : '') + '</div>' : '') +
         (Array.isArray(m.streaks50) ? '<div class="podium stars"><h3>🔥 며칠 연속 뛰었나 1~3등</h3>' + (m.streaks50.some(function(x){ return x.rank <= 3; }) ? m.streaks50.filter(function(x){ return x.rank <= 3; }).map(function(x){
           return '<div class="pl' + (x.pid === me ? ' me' : '') + '">' + rankHtml(x.rank) + '<span class="who">' + esc(x.n) + (x.g ? '<span class="sub">' + esc(gLab(x.g)) + '</span>' : '') + ' <span class="sub">' + schHtml(x.school) + '</span></span><span class="val">' + x.run + '일 연속</span></div>';
         }).join('') : '<p class="hint" style="margin:0;">이틀 이상 이어서 뛴 친구가 없어요</p>') +
@@ -375,6 +384,8 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
         const m = months.filter(function(x){ return x.month === b.dataset.m; })[0]; if (!m) return;
         if (b.dataset.more === 'stu') openModal('전국 학생 순위 · ' + m.students50.length + '등까지', mLabel(m.month) + ' 동안 뛴 횟수 합계', stuTable50(m.students50));
         else if (b.dataset.more === 'best') openModal('한 번에 최고 연속 · ' + m.best50.length + '등까지', mLabel(m.month) + ' · 걸리지 않고 이어 뛴 가장 많은 수', bestTable50(m.best50));
+        else if (b.dataset.more === 'd100') openModal('100회 넘게 뛴 날 · ' + m.days50.length + '등까지', mLabel(m.month) + ' · 하루 100회를 넘긴 날 수', table50(m.days50, '100회 넘긴 날', function(x){ return n(x.d100) + '일'; }));
+        else if (b.dataset.more === 'sav') openModal('주 ' + n(m.saveGoal || 500) + '회 적금 · ' + m.savings50.length + '등까지', mLabel(m.month) + ' · 달성한 주가 많은 순, 같으면 적금이 많은 순', table50(m.savings50, '달성한 주', function(x){ return (x.sw > 0 ? x.sw + '주' : '–') + ' <span class="sub">' + n(x.sv) + '회</span>'; }));
         else if (b.dataset.more === 'run') openModal('며칠 연속 뛰었나 · ' + m.streaks50.length + '등까지', mLabel(m.month) + ' · 이어서 뛴 날 수', runTable50(m.streaks50));
         else schModal(m, 'total');
       });

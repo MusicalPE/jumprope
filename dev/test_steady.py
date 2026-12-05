@@ -1,3 +1,4 @@
+# (24판부터 현황판은 학생 순위 세 칸 — 이 시험은 수집기 계산과 예전 수집기 화면을 봄)
 # 꾸준히 뛴 친구(수집기 22판: 평일 5일·하루 100회 = 그 주 달성) 시험: SEED=1 node devserver.js 띄운 뒤 python3 test_steady.py
 # 장면: 한 학교 학생이 3일 동안 7,000회 · 다른 학교 학생은 날마다 150회씩 꾸준히
 from playwright.sync_api import sync_playwright
@@ -51,6 +52,14 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for name,vp in (('pc',{'width':1280,'height':900}),('phone',{'width':390,'height':844})):
         ctx=b.new_context(viewport=vp, device_scale_factor=2); ctx.route(re.compile(r'https://(cdn\.jsdelivr\.net|fonts\.).*'), lambda r: r.fulfill(body='',content_type='text/css'))
+        # 수집기 24판부터는 학생 순위 세 칸으로 보임(test_rank3.py) → 여기서는 23판 응답처럼 만들어 예전 화면(꾸준히 뛴 친구)이 그대로 도는지 봄
+        def old(route):
+            r=route.fetch(); j=r.json(); res=j.get('result',{})
+            for k in ('days100','savings','saveGoal'): res.pop(k,None)
+            for x in res.get('students',[]) if 'school' in res else []:
+                for k in ('d100','sw','sv','now','dr','sr'): x.pop(k,None)
+            route.fulfill(response=r, body=json.dumps(j))
+        ctx.route(re.compile(r'.*/collector\?api=(board|school).*'), old)
         for ch in ('','beta/'):
             pg=ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.goto(H+'/jumprope/'+ch+'board.html?me='+pidA); pg.wait_for_timeout(2500)
@@ -75,7 +84,7 @@ with sync_playwright() as p:
     # 예전 수집기(21판 이하) 응답이면 예전 칸 그대로
     ctx=b.new_context(viewport={'width':1280,'height':900})
     def old(r):
-        J=json.loads(urllib.request.urlopen(r.request.url).read()); j=J['result']; [j.pop(k,None) for k in ('steady','steadyTotal','steadyWeek','steadyMonth','steadyMin','steadyDays','steadyNow','big')]
+        J=json.loads(urllib.request.urlopen(r.request.url).read()); j=J['result']; [j.pop(k,None) for k in ('steady','steadyTotal','steadyWeek','steadyMonth','steadyMin','steadyDays','steadyNow','big','days100','savings','saveGoal')]
         for x in j.get('students',[]): x.pop('wk',None); x.pop('tw',None)
         j=J
         r.fulfill(body=json.dumps(j),content_type='application/json',headers={'access-control-allow-origin':'*'})

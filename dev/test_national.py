@@ -93,7 +93,7 @@ with sync_playwright() as p:
     check('기록실 달 카드', pg.locator('.month-head').count()==1, pg.text_content('.month-head h2'))
     check('학교 1~3등', pg.locator('.podiums .podium').first.locator('.pl').count()==3)
     check('학생 1~3등', pg.locator('.podium.stars .pl').count()>=3)
-    pg.click('details.ins summary'); pg.wait_for_timeout(200)
+    check('기록실: 우리 학교 1~3등 칸 (학교별 목록은 없음)', pg.locator('.podium.mine').count()==1 and pg.locator('details.ins').count()==0)
     pg.screenshot(path=OUT+'/nat_hall.png', full_page=True)
     hopts=pg.eval_on_selector_all('#monthSel option','e=>e.map(x=>x.value)')
     check('기록실 달 고르기 최근 12개월', len(hopts)==12 and hopts==sorted(hopts, reverse=True), str(hopts))
