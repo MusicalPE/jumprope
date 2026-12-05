@@ -157,6 +157,9 @@
   .pl.me .who { color: var(--coral-dark); }
   .stars { background: linear-gradient(135deg, #FFF7E6, #FFF1EC); }
   .stars.mine { background: var(--bg); }   /* 우리 학교 칸은 왼쪽 학교 순위와 같은 바탕 — 전국 목록과 구별되게 */
+  /* 오른쪽 조각의 칸은 살구색 · 회색을 번갈아 — 칸끼리 구별되게 (우리 학교 칸이 없을 때도 번갈아) */
+  .card.m-r > .podium.stars:nth-child(odd) { background: linear-gradient(135deg, #FFF7E6, #FFF1EC); }
+  .card.m-r > .podium.stars:nth-child(even) { background: var(--bg); }
   @media (max-width: 760px) { .podiums { grid-template-columns: 1fr; } }
   /* 한 달 칸은 학교(m-l)와 학생(m-r) 두 조각 — 좁은 화면에서는 한 칸처럼 이어 붙여요 */
   .card.m-l, .card.m-r { display: flow-root; }
