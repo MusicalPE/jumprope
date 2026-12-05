@@ -113,6 +113,13 @@ function rules(op, p, auth, raw, after, before, st) {
   if (col === 'book') { if (op === 'get' || op === 'list') return signed; return isMember(s); }
   if (col === 'priv') return isMember(s);
   if (col === 'keys') { if (op === 'get' || op === 'list') return false; return isMember(s); }
+  if (col === 'pets') {   // 학생이 고른 동물 차례 (3.7.0)
+    if (op === 'get' || op === 'list') return signed;
+    if (op === 'delete') return isMember(s);
+    const d = raw;
+    return signed && keysOnly(d, ['o', 'w', 't']) && typeof d.o === 'string' && /^[0-4]{0,5}$/.test(d.o)
+      && isObj(d.t) && d.t.__now === 1 && typeof d.w === 'string' && d.w.length <= 40 && (isMember(s) || !!g('spaces/' + s + '/keys/' + d.w));
+  }
   if (col === 'inbox') {
     if (op === 'get' || op === 'list') return signed;
     if (op === 'update' || op === 'delete') return isMember(s);

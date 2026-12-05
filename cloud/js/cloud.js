@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.6.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.7.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -160,7 +160,7 @@ async function bootShell() {
 }
 
 // ================= 표 ↔ Firestore =================
-const BOOK = 'spaces/' + SID + '/book', INBOX = 'spaces/' + SID + '/inbox', PRIV = 'spaces/' + SID + '/priv/secret';
+const BOOK = 'spaces/' + SID + '/book', INBOX = 'spaces/' + SID + '/inbox', PETS = 'spaces/' + SID + '/pets', PRIV = 'spaces/' + SID + '/priv/secret';
 const PART = 300;                    // 기록 표는 달마다, 300줄씩 나눠 저장 — 조각이 작을수록 학생 기기가 다시 받는 양이 줄어듦 (바뀌는 것은 거의 마지막 조각뿐)
 const enc = (v) => (v instanceof Date ? { __d: v.getTime() } : v);
 const dec = (v) => (v && typeof v === 'object' && '__d' in v ? new Date(v.__d) : v);
@@ -332,6 +332,13 @@ async function callNow(fn, args, retried) {
   if (fn === 'getSheetUrlAdmin') return '';
   if (fn === 'natReportToday' && !isTeacher()) return { skipped: 'student' };
   if (Date.now() - loadedAt > FRESH_MS[S.mode]) await loadBook();
+  // 동물 키우기(3.7.0): 고른 차례는 표가 아니라 pets/{학생} 에 둠 — 학생 기기는 표를 고칠 수 없어서
+  if (fn === 'setStudentPet') {
+    const v = SH.petCheck_(args[0], args[1], args[2]); if (v.error) return { ok: false, message: v.error };
+    try { await fb.set(PETS + '/' + v.id, { o: v.pet, w: S.wtok || '', t: fb.NOW }); } catch (e) { return { ok: false, message: fb.errText(e) }; }
+    return { ok: true, pet: v.pet };
+  }
+  if (fn === 'getPetsPublic') { const o = {}; try { (await fb.list(PETS)).forEach((d) => { if (d.data && d.data.o) o[d.id] = String(d.data.o); }); } catch (e) {} return o; }
   if (isTeacher() && (fn === 'natReportToday' || fn === 'getExtraSettingsAdmin' || fn === 'getExtraSettings')) fixNatShell();
   let out;
   try { out = SH[fn].apply(null, args); }
@@ -349,6 +356,7 @@ async function callNow(fn, args, retried) {
     throw new Error(fb.errText(e));
   }
   out = out === undefined ? null : JSON.parse(JSON.stringify(out));
+  if (fn === 'getStudentDetailAuthed' && out && out.info) { try { const d = await fb.get(PETS + '/' + out.info.id); out.pet = d && d.o ? String(d.o) : ''; } catch (e) { out.pet = ''; } }
   if (fn === 'ping') { out.lite = out.lite || 1; out.live = S.flags && S.flags.live === true ? 1 : 0; out.title = book.getName(); out.cloud = CLOUD_VERSION; if (isTeacher() && !BRIDGE) setupNudge(); }
   saveCache();
   return out;
@@ -938,7 +946,7 @@ async function spacePage() {
 // 공간 삭제 (만든 선생님만): 안쪽 문서부터 지우고 마지막에 공간 문서를 지움
 async function deleteSpace() {
   const P = 'spaces/' + SID, ops = [];
-  for (const col of ['book', 'inbox', 'priv']) (await fb.list(P + '/' + col)).forEach((d) => ops.push(['del', P + '/' + col + '/' + d.id]));
+  for (const col of ['book', 'inbox', 'priv', 'pets']) (await fb.list(P + '/' + col)).forEach((d) => ops.push(['del', P + '/' + col + '/' + d.id]));
   ops.push(['del', P + '/meta/pub'], ['del', P + '/keys/' + S.space.wtok]);
   (await fb.list(P + '/members')).forEach((m) => { if (m.id !== S.user.uid) ops.push(['del', P + '/members/' + m.id]); });
   await fb.batch(ops);

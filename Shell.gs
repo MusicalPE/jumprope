@@ -9,7 +9,7 @@
  * 배포 설정: 다음 사용자로 실행 = 나, 액세스 권한 = 모든 사용자
  *************************************************************/
 
-const SHELL_VERSION = 11;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk
+const SHELL_VERSION = 12;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk  12: 학생이 고른 동물을 시트에 기억 (다른 기기·점프 Live 레이싱에서도 내 동물) — setStudentPet · getPetsPublic
 const APP_URL = 'https://musicalpe.github.io/jumprope/';
 const BETA_URL = 'https://musicalpe.github.io/jumprope/beta/';
 
@@ -76,7 +76,8 @@ const RPC_ALLOW_ = [
   'setCameraSettings', 'issueCameraToken', 'generateMotivationMessage', 'getGeminiModelList', 'getMotivationSettings',
   'saveGeminiApiKey', 'regenerateMotivationNow', 'getLevelsPublic', 'saveLevelPasses',
   'getExtraSettingsAdmin', 'getSheetUrlAdmin', 'natReportToday', 'addLiveRecordsAdmin', 'getLiveBestsAdmin',
-  'liteOpenRoom', 'liteSetControl', 'litePull', 'liteCloseRoom', 'liteInfo', 'liteSend', 'liteStuOpen', 'liteStuJoin', 'liteStuBoard', 'liteStuLeave'
+  'liteOpenRoom', 'liteSetControl', 'litePull', 'liteCloseRoom', 'liteInfo', 'liteSend', 'liteStuOpen', 'liteStuJoin', 'liteStuBoard', 'liteStuLeave',
+  'setStudentPet', 'getPetsPublic'
 ];
 function doPost(e) {
   let out;
@@ -865,10 +866,46 @@ function getStudentDetailAuthed(id, password) {
       if (r.status === 'approved') cum += r.count;
       return { date: r.date, count: r.count, status: r.status, time: r.time, type: r.type, source: r.source, cumulative: cum };
     });
-    return { info: info, daily: daily, types: getJumpTypes_() };
+    return { info: info, daily: daily, types: getJumpTypes_(), pet: petOf_(target) };
   } catch (err) {
     return { serverError: true, message: String(err), stack: (err && err.stack) ? String(err.stack) : '' };
   }
+}
+
+/************ 동물 키우기 (12판): 학생이 고른 동물 차례를 기억 ************
+ * 고른 차례만 숫자로 적어 둠 — 0 강아지 · 1 고양이 · 2 공룡 · 3 고슴도치 · 4 수달. 예: '20' = 공룡을 다 키우고 지금은 강아지
+ * 자란 정도는 기록에서 계산하므로 저장하지 않음. 스크립트 속성 JR_PETS_0~7 에 학생 번호별로 나눠 담음 (속성 하나에 9KB 까지라서) */
+function petBucket_(id) { let h = 0; const s = String(id); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 8; return 'JR_PETS_' + h; }
+function petRead_(key) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(key) || '{}') || {}; } catch (e) { return {}; } }
+function petOf_(id) { return String(petRead_(petBucket_(id))[String(id).trim()] || ''); }
+// 비밀번호와 값 확인 → { pet } 또는 { error }
+function petCheck_(id, password, order) {
+  const target = String(id).trim(), o = String(order == null ? '' : order);
+  if (!/^[0-4]{0,5}$/.test(o) || o.split('').some(function (ch, i, a) { return a.indexOf(ch) !== i; })) return { error: '동물 값이 올바르지 않습니다.' };
+  const students = getStudentsSheet_().getDataRange().getValues();
+  for (let i = 1; i < students.length; i++) {
+    if (String(students[i][0]).trim() !== target) continue;
+    if (hashPw_(password) !== students[i][5]) return { error: '비밀번호가 올바르지 않습니다.' };
+    return { id: target, pet: o };
+  }
+  return { error: '학생을 찾지 못했습니다.' };
+}
+function setStudentPet(id, password, order) {
+  const v = petCheck_(id, password, order);
+  if (v.error) return { ok: false, message: v.error };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const key = petBucket_(v.id), m = petRead_(key);
+    if (v.pet) m[v.id] = v.pet; else delete m[v.id];
+    PropertiesService.getScriptProperties().setProperty(key, JSON.stringify(m));
+  } finally { lock.releaseLock(); }
+  return { ok: true, pet: v.pet };
+}
+// 점프 Live 레이싱 등에서 씀: { 학생 번호: '20', … } (동물 차례뿐이라 누구나 읽어도 됨)
+function getPetsPublic() {
+  const out = {};
+  for (let b = 0; b < 8; b++) { const m = petRead_('JR_PETS_' + b); Object.keys(m).forEach(function (k) { out[k] = String(m[k]); }); }
+  return out;
 }
 
 /************ 기록 입력 (비밀번호 없이, 승인 대기로 저장) ************/

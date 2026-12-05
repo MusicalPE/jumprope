@@ -122,6 +122,17 @@ service cloud.firestore {
         allow read: if false;
         allow write: if isMember(s);
       }
+      // 학생이 고른 동물 차례(3.7.0): 숫자 글자뿐(예 '20' = 공룡 다음 강아지). 쓰기표가 맞는 기기나 선생님만 씀
+      match /pets/{id} {
+        allow get, list: if signedIn();
+        allow create, update: if signedIn()
+          && request.resource.data.keys().hasOnly(['o', 'w', 't'])
+          && request.resource.data.o is string && request.resource.data.o.matches('^[0-4]{0,5}$')
+          && request.resource.data.t == request.time
+          && request.resource.data.w is string && request.resource.data.w.size() <= 40
+          && (isMember(s) || exists(/databases/$(database)/documents/spaces/$(s)/keys/$(request.resource.data.w)));
+        allow delete: if isMember(s);
+      }
       // 학생이 넣은 기록
       match /inbox/{id} {
         allow get, list: if signedIn();

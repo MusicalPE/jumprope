@@ -119,6 +119,19 @@ with sync_playwright() as p:
     s.goto(APP + '?s=' + sid + '&page=student&id=' + stu_id); s.wait_for_selector('#authPw')
     s.fill('#authPw', '1234'); s.click('#authForm button[type=submit]'); s.wait_for_timeout(1500)
     check('학생 기록 조회 (1234)', s.locator('#dailyTable tbody tr').count() >= 1, s.text_content('#pageTitle'))
+    # ---------- 6-1. 동물 키우기: 고른 동물을 공간에 기억 (3.7.0) → 다른 기기 · 점프 Live 레이싱에서도 ----------
+    s.click('#petCard [data-pet="dino"]'); s.wait_for_timeout(1500)
+    pd = dump().get('spaces/' + sid + '/pets/' + str(stu_id))
+    check('학생이 동물을 고르면 pets 에 숫자로 적힘 (공룡=2)', bool(pd) and pd.get('o') == '2', pd)
+    check('선생님 화면(다리)에서 getPetsPublic 로 읽힘', t.evaluate("window.JRCLOUD.call('getPetsPublic',[])").get(str(stu_id)) == '2')
+    r = s.evaluate("([id])=>window.JRCLOUD.call('setStudentPet',[id,'0000','1'])", [stu_id])
+    check('비밀번호가 틀리면 못 바꿈', r.get('ok') is False and dump()['spaces/' + sid + '/pets/' + str(stu_id)]['o'] == '2', r)
+    r = s.evaluate("([id])=>window.JRCLOUD.call('setStudentPet',[id,'1234','27'])", [stu_id])
+    check('동물 값이 이상하면 못 바꿈', r.get('ok') is False, r)
+    s.evaluate("Object.keys(localStorage).filter(k=>k.indexOf('jr_pet_')===0).forEach(k=>localStorage.removeItem(k))")   # 다른 기기인 것처럼
+    s.goto(APP + '?s=' + sid + '&page=student&id=' + stu_id); s.wait_for_selector('#authPw')
+    s.fill('#authPw', '1234'); s.click('#authForm button[type=submit]'); s.wait_for_timeout(1800)
+    check('다른 기기에서 들어와도 고른 동물 그대로 (다시 고르지 않음)', s.locator('#petCard .pet-pick').count() == 0 and '공룡' in s.text_content('#petCard'), s.text_content('#petCard')[:60])
     # ---------- 7. 승인 끄면 바로 반영 · 열어 둔 학생 화면 ----------
     t.click('#navAdmin'); t.wait_for_selector('#adminNav'); t.click('#adminNav button[data-tab="basic"]'); t.wait_for_timeout(400)
     t.uncheck('#approvalOn'); t.click('#saveApprovalBtn'); t.wait_for_timeout(1500)

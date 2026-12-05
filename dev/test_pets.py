@@ -45,14 +45,15 @@ with sync_playwright() as p:
     check('둘째 동물은 10,000회: 공룡 1단계 아기(600회째, 다음 단계까지 400회) · 다 키운 동물 1마리(고양이)', '공룡' in t and '1단계 · 아기' in t and '400회' in t and '10,000회를 채우면' in t and '다음 동물은 15,000회' in t and '다 키운 동물 1마리' in t and '고양이' in pg.inner_text('.pet-done'), t[:160])
     bt = pg.inner_text('#badgeCard'); on = pg.locator('#badgeCard .bdg:not(.off)').count()
     check('배지: 횟수 1,000·5,000 + 100회 날 5일 + 적금 1주 + 연속 3일 = 5개', on == 5 and '5개 받았어요' in bt, (on, bt[:60]))
-    # 다른 기기: 다 키운 동물부터 다시 고름
+    # 다른 기기 (2.15.0 · 껍데기 12판): 시트에 적힌 차례 그대로 — 다시 고르지 않음
     c2, p2 = ctx(); open_(p2); t = p2.inner_text('#petCard')
-    check('다른 기기: 1번째로 다 키운 동물을 다시 고름 (어른 그림)', '1번째로 다 키운 동물을 골라 주세요' in t and '(1/1)' in t and '5,600회' in t, t[:120])
-    p2.click('[data-pet="otter"]'); p2.wait_for_timeout(300); check('다른 기기: 이어서 지금 키울 동물', '다음에 키울 동물을 골라 주세요' in p2.inner_text('#petCard') and p2.locator('[data-pet="otter"]').is_disabled())
-    p2.click('[data-pet="dog"]'); p2.wait_for_selector('.pet-row'); check('다른 기기: 강아지 · 다 키운 수달', '강아지' in p2.inner_text('#petCard') and '수달' in p2.inner_text('.pet-done'))
-    p2.click('#petAgain'); p2.wait_for_timeout(300); check('동물 다시 고르기: 처음 고르기로 (자란 정도는 그대로)', '1번째로 다 키운 동물을 골라 주세요' in p2.inner_text('#petCard')); c2.close()
+    check('다른 기기: 고르지 않아도 공룡 · 다 키운 고양이', p2.locator('.pet-pick').count() == 0 and '공룡' in t and '고양이' in p2.inner_text('.pet-done'), t[:120])
+    p2.click('#petAgain'); p2.wait_for_timeout(600); t = p2.inner_text('#petCard')
+    check('동물 다시 고르기: 다 키운 동물부터 다시 고름 (자란 정도는 그대로)', '1번째로 다 키운 동물을 골라 주세요' in t and '(1/1)' in t and '5,600회' in t, t[:120])
+    p2.click('[data-pet="otter"]'); p2.wait_for_timeout(300); check('이어서 지금 키울 동물', '다음에 키울 동물을 골라 주세요' in p2.inner_text('#petCard') and p2.locator('[data-pet="otter"]').is_disabled())
+    p2.click('[data-pet="dog"]'); p2.wait_for_selector('.pet-row'); check('강아지 · 다 키운 수달', '강아지' in p2.inner_text('#petCard') and '수달' in p2.inner_text('.pet-done')); p2.wait_for_timeout(800); c2.close()
     # 휴대폰 너비
-    c3, p3 = ctx(390); open_(p3); p3.click('[data-pet="hedgehog"]'); p3.wait_for_timeout(200); p3.click('[data-pet="otter"]'); p3.wait_for_selector('.pet-row')
+    c3, p3 = ctx(390); open_(p3); p3.wait_for_selector('.pet-row')
     check('휴대폰: 가로로 넘치지 않음 · 배지 3칸씩', p3.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1") and p3.evaluate("getComputedStyle(document.querySelector('.bdgs')).gridTemplateColumns.split(' ').length") == 3)
     p3.screenshot(path=os.environ.get('SHOT', '/tmp/pets_m.png'), full_page=True); c3.close()
     pg.screenshot(path=os.environ.get('SHOTW', '/tmp/pets_w.png'), full_page=True)

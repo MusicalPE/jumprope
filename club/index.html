@@ -848,7 +848,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1__vTZLMSWahHYGn47N
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.14.0', requiredShell: 1, latestShell: 11, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.15.0', requiredShell: 1, latestShell: 12, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -883,7 +883,7 @@ const HELP = {
   // 학생 기록 조회 화면에서 누르면: 그 화면에 보이는 것만 (2.14.0)
   student: [
     ['들어오기', ['"비밀번호"를 넣고 "확인"을 눌러요. 따로 정하지 않았으면 1234예요.', '내 기록은 비밀번호를 아는 나만 볼 수 있어요.']],
-    ['나의 동물', ['처음에 키울 동물을 하나 골라요. 줄넘기 횟수가 쌓일수록 아기 → 꼬마 → 어린이 → 청소년 → 어른으로 자라요.', '첫 동물은 5,000회를 뛰면 다 자라요. 다 키우면 다음 동물을 고를 수 있고, 다음 동물은 5,000회씩 더 뛰어야 해요(10,000회, 15,000회 …).', '말풍선은 이번 주(월요일~일요일)에 뛴 횟수예요. 500회를 채우면 "이번 주 500회 채웠어요!"가 떠요.', '다른 기기에서 열면 키우던 동물을 한 번 다시 골라요. 자란 정도는 그대로예요. 잘못 골랐으면 "동물 다시 고르기"를 눌러요.']],
+    ['나의 동물', ['처음에 키울 동물을 하나 골라요. 줄넘기 횟수가 쌓일수록 아기 → 꼬마 → 어린이 → 청소년 → 어른으로 자라요.', '첫 동물은 5,000회를 뛰면 다 자라요. 다 키우면 다음 동물을 고를 수 있고, 다음 동물은 5,000회씩 더 뛰어야 해요(10,000회, 15,000회 …).', '고른 동물은 다른 기기에서 들어와도 그대로예요. 점프 Live 줄넘기 레이싱에서는 내 동물이 달려요.', '말풍선은 이번 주(월요일~일요일)에 뛴 횟수예요. 500회를 채우면 "이번 주 500회 채웠어요!"가 떠요.', '다른 기기에서 열면 키우던 동물을 한 번 다시 골라요. 자란 정도는 그대로예요. 잘못 골랐으면 "동물 다시 고르기"를 눌러요.']],
     ['나의 배지', ['"횟수"는 지금까지 뛴 횟수, "100회 날"은 하루 100회를 넘긴 날 수예요.', '"500회 적금"은 한 주(월요일~일요일)에 500회를 채운 주 수, "연속"은 하루도 빠지지 않고 이어서 뛴 날 수예요.', '회색 배지 아래 "앞으로 ○회"는 그 배지까지 남은 양이에요. "가장 가까운 배지"부터 도전해 보세요.']],
     ['나의 급수', ['지금 급수와 다음에 도전할 급수가 보여요.', '선생님 앞에서 걸리지 않고 성공하면 선생님이 체크해 줘요. (선생님이 급수를 쓰지 않으면 이 칸은 안 보여요.)']],
     ['그래프와 날짜별 기록', ['그래프는 날짜가 지날수록 쌓인 횟수예요. 줄넘기 종류마다 선 색이 달라요.', '"날짜별 기록"에서 그날 뛴 횟수와 "상태"를 봐요.', '상태가 "대기중"이면 선생님이 아직 확인하지 않은 기록이에요. "승인"이 되어야 동물·배지·그래프에 들어가요.', '기록은 "← 메인으로"로 돌아가 메인 화면에서 넣어요.']]
@@ -1195,7 +1195,8 @@ const NAT = {
 /* ---- 2.14.0 동물 키우기 · 배지 (개인 기록 화면) ----
    · 뛴 횟수(승인된 기록)가 쌓이면 동물이 다섯 단계로 자라고, 다 키우면 그다음 동물을 골라 다시 키움 (다섯 가지)
    · 다 키우는 데 드는 횟수: 첫 동물 PER(5,000)회, 둘째 2×PER, 셋째 3×PER … (뒤로 갈수록 더 큰 도전)
-   · 자라는 정도는 기록에서 바로 계산하고, '어떤 동물을 골랐는지'만 이 기기에 적어 둠 → 다른 기기에서는 한 번 다시 고르면 됨
+   · 자라는 정도는 기록에서 바로 계산하고, '어떤 동물을 골랐는지'만 적어 둠
+   · 2.15.0: 고른 차례를 클럽 시트(껍데기 12판 setStudentPet)·점퍼스 3에도 올림 → 다른 기기와 점프 Live 레이싱에서도 내 동물. 예전 껍데기는 이 기기에만
    · 그림: PETS.IMG 에 적힌 것은 img/pets/종류-단계.webp 를 쓰고, 없으면 임시 그림(도형)을 그림
    · 배지: 누적 횟수 · 하루 100회 넘긴 날 · 주 500회 적금(월~일) · 연속으로 뛴 날 */
 const PETS = {
@@ -1244,7 +1245,18 @@ const PETS = {
   key: function(sid){ return 'jr_pet_' + sid; },
   load: function(sid){ try { const o = JSON.parse(localStorage.getItem(PETS.key(sid)) || '{}'), ok = PETS.KINDS.map(function(x){ return x[0]; });
     return (Array.isArray(o.order) ? o.order : []).filter(function(k, i, a){ return ok.indexOf(k) >= 0 && a.indexOf(k) === i; }); } catch (e) { return []; } },
-  save: function(sid, order){ try { localStorage.setItem(PETS.key(sid), JSON.stringify({ order: order })); } catch (e) {} },
+  saveLocal: function(sid, order){ try { localStorage.setItem(PETS.key(sid), JSON.stringify({ order: order })); } catch (e) {} },
+  save: function(sid, order){ PETS.saveLocal(sid, order); PETS.push(sid, order); },
+  // 2.15.0 서버에도 기억 (껍데기 12판부터 · 점퍼스 3). 비밀번호는 기록 화면에 들어올 때 넣은 것을 그대로 씀
+  pw: '',
+  srv: function(){ return !APP.demo && !!(APP.shell && APP.shell.shell >= 12); },
+  push: function(sid, order){ if (!PETS.srv() || !PETS.pw) return; const ks = PETS.KINDS.map(function(x){ return x[0]; });
+    google.script.run.withFailureHandler(function(){}).setStudentPet(sid, PETS.pw, order.map(function(k){ return ks.indexOf(k); }).join('')); },
+  // 들어올 때: 서버에 적힌 차례가 기준. 이 기기 것이 서버 것에 이어서 더 길거나 서버가 비어 있으면 이 기기 것을 올림
+  merge: function(sid, sv){ if (!PETS.srv()) return; const ks = PETS.KINDS.map(function(x){ return x[0]; });
+    const srv = String(sv || '').split('').map(function(d){ return ks[+d]; }).filter(Boolean), loc = PETS.load(sid);
+    if (loc.length > srv.length && loc.slice(0, srv.length).join() === srv.join()) PETS.push(sid, loc);
+    else if (srv.join() !== loc.join()) PETS.saveLocal(sid, srv); },
   BADGES: [['total', '횟수', '#F26A3D', [1000, 5000, 10000], '회'], ['d100', '100회 날', '#2F9E8F', [5, 10, 20], '일'], ['weeks', '500회 적금', '#E0A100', [1, 4, 10], '주'], ['streak', '연속', '#1F2F5F', [3, 7, 14], '일']],
   draw: function(sid, map){
     const pc = document.getElementById('petCard'), bc = document.getElementById('badgeCard'); if (!pc || !bc) return;
@@ -1268,7 +1280,7 @@ const PETS = {
       const past = order.length < finished;   // 다른 기기에서 이미 다 키운 동물을 다시 고르는 중
       pc.innerHTML = '<h2>나의 동물</h2><p style="margin:0;font-weight:700">' + (past ? (order.length + 1) + '번째로 다 키운 동물을 골라 주세요 <span class="hint">(' + (order.length + 1) + '/' + finished + ')</span>' : (finished ? '다음에 키울 동물을 골라 주세요' : '어떤 동물을 키울까요?')) + '</p>' +
         '<div class="pet-pick">' + PETS.KINDS.map(function(x){ const used = order.indexOf(x[0]) >= 0; return '<button type="button" data-pet="' + x[0] + '"' + (used ? ' disabled' : '') + '>' + PETS.pic(x[0], past ? 5 : 1) + x[1] + '</button>'; }).join('') + '</div>' +
-        '<p class="hint" style="margin:10px 0 0">' + (past ? '이 기기에서는 처음이라 한 번만 다시 골라요. 지금까지 ' + n(st.total) + '회를 뛰어서 ' + finished + '마리를 다 키웠어요.' : '이 동물은 줄넘기 ' + n(per) + '회를 뛰면 다 자라요. 다 키우면 다른 동물을 고를 수 있어요.') + '</p>' + (order.length ? again : '');
+        '<p class="hint" style="margin:10px 0 0">' + (past ? (PETS.srv() ? '고른 동물이 아직 적혀 있지 않아 한 번만 다시 골라요. 지금까지 ' : '이 기기에서는 처음이라 한 번만 다시 골라요. 지금까지 ') + n(st.total) + '회를 뛰어서 ' + finished + '마리를 다 키웠어요.' : '이 동물은 줄넘기 ' + n(per) + '회를 뛰면 다 자라요. 다 키우면 다른 동물을 고를 수 있어요.') + '</p>' + (order.length ? again : '');
       Array.prototype.forEach.call(pc.querySelectorAll('[data-pet]'), function(b){ b.onclick = function(){ order.push(b.dataset.pet); PETS.save(sid, order); PETS.draw(sid, map); }; });
       bind(); return;
     }
@@ -3060,7 +3072,7 @@ const TYPE_COLORS = ['#F26A3D', '#6C5CE7', '#0EA5E9', '#16A34A', '#F59E0B', '#EC
 
 document.getElementById('authForm').addEventListener('submit', function(e){
   e.preventDefault();
-  const pw = document.getElementById('authPw').value;
+  const pw = document.getElementById('authPw').value; PETS.pw = pw;
   document.getElementById('authMsg').textContent = '확인 중...';
   google.script.run
     .withSuccessHandler(handleResult)
@@ -3127,6 +3139,7 @@ function render(detail) {
   }
   const totalMap = {};
   approvedOnly.forEach(d => { totalMap[d.date] = (totalMap[d.date] || 0) + d.count; });
+  PETS.merge(studentId, detail.pet);   // 2.15.0 다른 기기에서 고른 동물
   PETS.draw(studentId, totalMap);   // 2.14.0 동물 키우기 · 배지
 
   const datasets = [{
@@ -5299,6 +5312,7 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   if (APP.shell.appUrl && /\/club\//.test(APP.shell.appUrl) !== APP.club) document.getElementById('shellNotice').innerHTML = (function(h){ const np = document.querySelector('.tab-pane[data-tab="national"] .card'); if (np) np.insertAdjacentHTML('afterbegin', h); return h; })('<div class="warn-box">' + (APP.club ? '이 시트에는 <b>학교용 껍데기</b>가 들어 있어요. 스포츠클럽·도장은 <b>클럽용 껍데기</b>를 붙여 넣고 새 버전으로 배포해 주세요. 그대로 두면 전국 현황판 기록이 학교 현황판으로 가요.' : '이 시트에는 <b>클럽용 껍데기</b>가 들어 있어요. 학교는 학교용 껍데기를 붙여 넣고 새 버전으로 배포해 주세요.') + '</div>');
   else if (APP.shell.shell >= APP.requiredShell && APP.shell.shell < 6) document.getElementById('shellNotice').innerHTML = '<div class="warn-box"' + (NAT.cfg && NAT.cfg.on && APP.shell.shell < 4 ? '' : ' style="background:var(--bg);"') + '>새 껍데기 <b>6판</b>이 나왔어요. <b>점프 Live (Lite)</b> — 바깥 서버 없이 클럽 시트만으로 한 반이 함께 뛰고, 끝나고 한 번에 결과를 공개하는 수업 방을 열 수 있어요.' + (APP.shell.shell < 5 ? ' 5판부터는 스마트 줄넘기나 카메라 판정기로 뛰면 <b>한 번에 최고 연속</b>(걸리지 않고 이어 뛴 가장 많은 수)이 기록되고, 전국 현황판에도 올라가요.' : '') + (NAT.cfg && NAT.cfg.on && APP.shell.shell < 4 ? ' <b>전국 현황판에 참여 중이면 꼭 바꿔 주세요</b> — 4판부터는 전국 현황판 비밀 키를 학생 화면에 내보내지 않아요.' : '') + (APP.shell.shell < 3 ? ' 급수 인증도 3판부터 쓸 수 있어요.' : '') + (APP.shell.live ? ' 점프 라이브를 쓰는 클럽은 <b>점프 라이브판 6판</b>으로 바꿔 주세요.' : '') + ' Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';
   });
+  if (APP.shell.shell === 11) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>12판</b>이 나왔어요. 학생이 고른 <b>동물</b>을 클럽 시트에 기억해서 다른 기기에서도 그대로 보이고, 점프 Live <b>줄넘기 레이싱</b>에서 내 동물이 달려요. 지금 판에서는 동물이 고른 기기에만 남아요. Shell(껍데기)를 다시 붙여넣고 "새 버전"으로 배포해 주세요.</div>';
   if (APP.shell.shell === 10) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>11판</b>이 나왔어요. 졸업·전학으로 명단에서 뺀 학생을 전국 현황판의 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꿔요. 지금 판에서도 쓸 수 있지만 진급이 한 명씩 느리게 바뀌어요. Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';
   if (APP.shell.shell === 9) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>' + APP.latestShell + '판</b>이 나왔어요. <b>선생님도 뛰기</b> 기록이 전국 현황판에 <b>선생님</b>으로 나가고, 등록 학생 수에서 빠져요. 지금 판에서는 선생님 기록이 학생처럼 나가요. Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';
   if (APP.shell.shell >= 6 && APP.shell.shell < 9) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>' + APP.latestShell + '판</b>이 나왔어요. <b>스마트 줄넘기</b>(내 줄넘기로 뛰기)로 잰 기록도 카메라 기록처럼 <b>승인 없이 바로 반영</b>돼요. 지금 판에서는 선생님이 승인해야 반영돼요. Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';
