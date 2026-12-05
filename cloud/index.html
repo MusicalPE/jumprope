@@ -586,7 +586,7 @@
   .pet-two > .card { margin: 0; }
   .pet-row { display: flex; gap: 14px; align-items: center; }
   .pet-pic { flex: none; background: var(--coral-tint); border-radius: 18px; padding: 6px 8px 0; line-height: 0; }
-  .pet-pic svg, .pet-pic img { width: 150px; height: 142px; display: block; }
+  .pet-pic svg, .pet-pic img { width: 150px; height: 142px; display: block; } .pet-pic img, .pet-done img, .pet-pick img { object-fit: contain; }
   .pet-name { font-size: 1.25em; font-weight: 800; margin: 0; } .pet-stage { margin: 0; font-weight: 600; }
   .pet-say { background: var(--bg); border-radius: 12px; padding: 8px 12px; margin: 8px 0 10px; font-weight: 600; word-break: keep-all; }
   .pet-bar { height: 12px; border-radius: 999px; background: var(--line-2); overflow: hidden; } .pet-bar i { display: block; height: 100%; border-radius: 999px; background: var(--coral-grad); }
@@ -598,7 +598,7 @@
   .pet-pick { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
   .pet-pick button { background: var(--surface); color: var(--ink); border: 2px solid var(--line); border-radius: 14px; padding: 8px 4px 8px; font: inherit; font-weight: 700; font-size: .86em; cursor: pointer; line-height: 1.2; }
   .pet-pick button:hover:not(:disabled) { border-color: var(--coral); background: var(--coral-tint); } .pet-pick button:disabled { opacity: .45; cursor: default; }
-  .pet-pick svg, .pet-pick img { width: 100%; height: auto; max-width: 84px; display: block; margin: 0 auto 4px; }
+  .pet-pick svg, .pet-pick img { width: 100%; height: auto; aspect-ratio: 150 / 142; max-width: 84px; display: block; margin: 0 auto 4px; }
   .pet-again { background: none; border: 0; box-shadow: none; width: auto; min-height: 0; color: var(--muted); font: inherit; font-size: .82em; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 10px; }
   .bdgs { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 12px 8px; background: var(--coral-tint); border-radius: 18px; padding: 16px 10px 14px; }   /* 동물 그림 칸과 같은 바탕 */
   .bdg { text-align: center; } .bdg-c { width: 58px; height: 58px; margin: 0 auto 5px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 4px rgba(255,255,255,.55), 0 0 0 3px var(--c); display: flex; align-items: center; justify-content: center; color: #fff; }
@@ -1206,7 +1206,7 @@ const NAT = {
 const PETS = {
   PER: 5000, STAGE_AT: [0, 0.1, 0.3, 0.56, 0.8], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
   KINDS: [['dog', '강아지'], ['cat', '고양이'], ['dino', '공룡'], ['hedgehog', '고슴도치'], ['otter', '수달']],
-  IMG: {},   // 예: { 'dog-1': 1, 'dog-2': 1 } — 그림 파일을 넣은 것만 적음
+  IMG: { 'dog-1': 1, 'dog-2': 1, 'dog-3': 1, 'dog-4': 1, 'dog-5': 1 },   // 그림 파일을 넣은 것만 적음 (dev/mkpet.py 로 만듦)
   DAY100: 100, WEEK: 500,
   need: function(i){ return PETS.PER * (i + 1); },   // i번째(0부터) 동물을 다 키우는 데 드는 횟수
   name: function(k){ const f = PETS.KINDS.filter(function(x){ return x[0] === k; })[0]; return f ? f[1] : ''; },
