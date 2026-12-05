@@ -1188,15 +1188,17 @@ const NAT = {
    누가 어떤 항목을 통과했는지는 껍데기 3판의 Levels 시트 (getLevelsPublic / saveLevelPasses)
    지금 급수 = 흰부터 차례로, 모든 항목을 통과한 급수까지 */
 /* ---- 2.14.0 동물 키우기 · 배지 (개인 기록 화면) ----
-   · 뛴 횟수(승인된 기록)가 쌓이면 동물이 다섯 단계로 자라고, PER 회를 채우면 다 키운 것. 그다음 동물을 골라 다시 키움 (다섯 가지)
+   · 뛴 횟수(승인된 기록)가 쌓이면 동물이 다섯 단계로 자라고, 다 키우면 그다음 동물을 골라 다시 키움 (다섯 가지)
+   · 다 키우는 데 드는 횟수: 첫 동물 PER(5,000)회, 둘째 2×PER, 셋째 3×PER … (뒤로 갈수록 더 큰 도전)
    · 자라는 정도는 기록에서 바로 계산하고, '어떤 동물을 골랐는지'만 이 기기에 적어 둠 → 다른 기기에서는 한 번 다시 고르면 됨
    · 그림: PETS.IMG 에 적힌 것은 img/pets/종류-단계.webp 를 쓰고, 없으면 임시 그림(도형)을 그림
    · 배지: 누적 횟수 · 하루 100회 넘긴 날 · 주 500회 적금(월~일) · 연속으로 뛴 날 */
 const PETS = {
-  PER: 5000, STAGE_AT: [0, 500, 1500, 2800, 4000], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
+  PER: 5000, STAGE_AT: [0, 0.1, 0.3, 0.56, 0.8], STAGES: ['아기', '꼬마', '어린이', '청소년', '어른'],
   KINDS: [['dog', '강아지'], ['cat', '고양이'], ['dino', '공룡'], ['hedgehog', '고슴도치'], ['otter', '수달']],
   IMG: {},   // 예: { 'dog-1': 1, 'dog-2': 1 } — 그림 파일을 넣은 것만 적음
   DAY100: 100, WEEK: 500,
+  need: function(i){ return PETS.PER * (i + 1); },   // i번째(0부터) 동물을 다 키우는 데 드는 횟수
   name: function(k){ const f = PETS.KINDS.filter(function(x){ return x[0] === k; })[0]; return f ? f[1] : ''; },
   pic: function(kind, stage){
     if (PETS.IMG[kind + '-' + stage]) return '<img src="img/pets/' + kind + '-' + stage + '.webp" alt="">';
@@ -1250,7 +1252,8 @@ const PETS = {
     bc.innerHTML = '<h2>나의 배지 <span class="hint" style="font-weight:600">' + (got ? got + '개 받았어요' : '아직 없어요') + '</span></h2><div class="bdgs">' + cells + '</div>' +
       (near ? '<p class="bdg-next"><b>가장 가까운 배지</b> · ' + near.t + '</p>' : '<p class="bdg-next"><b>배지를 모두 받았어요!</b></p>');
     // ---- 동물 ----
-    const finished = Math.min(N, Math.floor(st.total / PETS.PER)), into = st.total - finished * PETS.PER;
+    let finished = 0, into = st.total; while (finished < N && into >= PETS.need(finished)) { into -= PETS.need(finished); finished++; }
+    const per = PETS.need(Math.min(finished, N - 1));   // 지금 키우는 동물에 드는 횟수
     let order = PETS.load(sid);
     const doneRow = function(list){ return list.length ? '<div class="pet-done">' + list.map(function(k){ return '<span>' + PETS.pic(k, 5) + PETS.name(k) + '</span>'; }).join('') + '<span style="align-self:center">다 키운 동물 ' + list.length + '마리</span></div>' : ''; };
     const again = '<button type="button" class="pet-again" id="petAgain">동물 다시 고르기</button>';
@@ -1260,7 +1263,7 @@ const PETS = {
       const past = order.length < finished;   // 다른 기기에서 이미 다 키운 동물을 다시 고르는 중
       pc.innerHTML = '<h2>나의 동물</h2><p style="margin:0;font-weight:700">' + (past ? (order.length + 1) + '번째로 다 키운 동물을 골라 주세요 <span class="hint">(' + (order.length + 1) + '/' + finished + ')</span>' : (finished ? '다음에 키울 동물을 골라 주세요' : '어떤 동물을 키울까요?')) + '</p>' +
         '<div class="pet-pick">' + PETS.KINDS.map(function(x){ const used = order.indexOf(x[0]) >= 0; return '<button type="button" data-pet="' + x[0] + '"' + (used ? ' disabled' : '') + '>' + PETS.pic(x[0], past ? 5 : 1) + x[1] + '</button>'; }).join('') + '</div>' +
-        '<p class="hint" style="margin:10px 0 0">' + (past ? '이 기기에서는 처음이라 한 번만 다시 골라요. 지금까지 ' + n(st.total) + '회를 뛰어서 ' + finished + '마리를 다 키웠어요.' : '줄넘기를 ' + n(PETS.PER) + '회 뛰면 다 자라요. 다 키우면 다른 동물을 고를 수 있어요.') + '</p>' + (order.length ? again : '');
+        '<p class="hint" style="margin:10px 0 0">' + (past ? '이 기기에서는 처음이라 한 번만 다시 골라요. 지금까지 ' + n(st.total) + '회를 뛰어서 ' + finished + '마리를 다 키웠어요.' : '이 동물은 줄넘기 ' + n(per) + '회를 뛰면 다 자라요. 다 키우면 다른 동물을 고를 수 있어요.') + '</p>' + (order.length ? again : '');
       Array.prototype.forEach.call(pc.querySelectorAll('[data-pet]'), function(b){ b.onclick = function(){ order.push(b.dataset.pet); PETS.save(sid, order); PETS.draw(sid, map); }; });
       bind(); return;
     }
@@ -1268,13 +1271,13 @@ const PETS = {
       pc.innerHTML = '<h2>나의 동물</h2><p class="pet-name">다섯 마리를 모두 키웠어요!</p><p class="hint" style="margin:4px 0 0">지금까지 ' + n(st.total) + '회를 뛰었어요. 정말 대단해요.</p>' + doneRow(order.slice(0, N)) + again;
       bind(); return;
     }
-    const kind = order[finished]; let stage = 1; PETS.STAGE_AT.forEach(function(v, i){ if (into >= v) stage = i + 1; });
-    const nextAt = stage < 5 ? PETS.STAGE_AT[stage] : PETS.PER, from = PETS.STAGE_AT[stage - 1], pct = Math.max(3, Math.min(100, Math.round((into - from) / (nextAt - from) * 100)));
+    const kind = order[finished], AT = PETS.STAGE_AT.map(function(f){ return Math.round(per * f); }); let stage = 1; AT.forEach(function(v, i){ if (into >= v) stage = i + 1; });
+    const nextAt = stage < 5 ? AT[stage] : per, from = AT[stage - 1], pct = Math.max(3, Math.min(100, Math.round((into - from) / (nextAt - from) * 100)));
     const say = st.thisWeek >= PETS.WEEK ? '이번 주 ' + n(PETS.WEEK) + '회 채웠어요!' : (st.thisWeek > 0 ? '이번 주 ' + n(st.thisWeek) + '/' + n(PETS.WEEK) + '회 · 같이 뛰어요' : '이번 주에도 같이 뛰어요');
     pc.innerHTML = '<h2>나의 동물</h2><div class="pet-row"><div class="pet-pic">' + PETS.pic(kind, stage) + '</div><div style="flex:1;min-width:0"><p class="pet-name">' + PETS.name(kind) + '</p><p class="hint pet-stage">' + stage + '단계 · ' + PETS.STAGES[stage - 1] + '</p>' +
       '<div class="pet-say">' + say + '</div><div class="pet-bar"><i style="width:' + pct + '%"></i></div><div class="pet-bar-l"><span>' + (stage < 5 ? '다음 단계까지' : '다 키울 때까지') + '</span><b>' + n(nextAt - into) + '회</b></div></div></div>' +
       '<div class="pet-stgs">' + PETS.STAGES.map(function(t, i){ return '<div class="pet-stg' + (i + 1 === stage ? ' on' : (i + 1 < stage ? ' done' : '')) + '"><b>' + (i + 1) + '</b>' + t + '</div>'; }).join('') + '</div>' +
-      doneRow(order.slice(0, finished)) + '<p class="hint" style="margin:10px 0 0">뛴 횟수가 쌓일수록 자라요. ' + n(PETS.PER) + '회를 채우면 다 키운 거예요.</p>' + again;
+      doneRow(order.slice(0, finished)) + '<p class="hint" style="margin:10px 0 0">뛴 횟수가 쌓일수록 자라요. 이 동물은 ' + n(per) + '회를 채우면 다 키운 거예요.' + (finished < N - 1 ? ' 다음 동물은 ' + n(PETS.need(finished + 1)) + '회예요.' : '') + '</p>' + again;
     bind();
   }
 };
