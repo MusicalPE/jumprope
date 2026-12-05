@@ -430,7 +430,7 @@ async function viewSpaces() {
 // 운영자: 파이어베이스 콘솔에서 admins/{내 계정 UID} 문서를 만든 계정 (앱에서는 못 만듦)
 let adminP = null;
 function isAdmin() { if (!adminP) adminP = fb.get('admins/' + S.user.uid).then((d) => !!d).catch(() => false); return adminP; }
-// 가입 문: 운영자가 올려 둔 학교 목록(gate/schools)에서 학교를 고르고, 공통 가입 암호(gate/main 의 hash — 운영자만 읽음)를 맞혀야 새 공간을 만듦
+// 가입 문: 운영자가 올려 둔 학교 목록(gate/schools)에서 학교를 고르고, 공통 가입 코드(화면 이름 — 예전 이름은 가입 암호, gate/main 의 hash — 운영자만 읽음)를 맞혀야 새 공간을 만듦
 async function gateHash(pass) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jumpus-gate|' + String(pass).trim().normalize('NFC')))); return [...h].map((b) => (b < 16 ? '0' : '') + b.toString(16)).join(''); }
 // 학교 이름 규칙(schoolname.js — 전국 현황판과 함께 씀)
 function schoolRule() { return window.JRSchool ? Promise.resolve(window.JRSchool) : new Promise((ok, no) => { const t = document.createElement('script'); t.src = new URL('../../schoolname.js', import.meta.url).href; t.onload = () => ok(window.JRSchool); t.onerror = () => no(new Error('학교 이름 규칙을 불러오지 못했어요.')); document.head.appendChild(t); }); }
@@ -441,8 +441,9 @@ async function viewCreate() {
     '<label>학교 찾기 <input id="jcFind" autocomplete="off" placeholder="학교 이름을 몇 글자 적어 보세요"></label><div id="jcList" class="jc-pick"></div>' +
     '<div id="jcSel" style="display:none;margin:6px 0 12px"><div class="jc-row" style="align-items:center"><b id="jcNmT" style="font-size:1.1em"></b><button type="button" class="btn-outline" id="jcRe">다시 고르기</button></div></div>' +
     '<p class="hint" id="jcNo">' + (open.length ? '목록에 우리 학교가 없으면 운영자에게 알려 주세요.' : '아직 학교 목록이 없어요. 운영자에게 물어봐 주세요.') + (admin ? ' (운영자는 목록에 없는 이름을 그대로 적어 만들 수 있어요)' : '') + '</p>' +
+    (admin ? '' : '<label>가입 코드 <input id="jcGp" autocomplete="off" placeholder="운영자에게 받은 가입 코드"></label><p class="hint" style="margin-top:-4px">운영자에게 받은 코드예요. 모든 선생님이 같은 코드를 써요.</p>') +
     '<label>학급 (선택 — 내 공간 목록에서 구분하는 이름) <input id="jcCl" maxlength="20" placeholder="예: 6학년 1반"></label>' +
-    (admin ? '' : '<label>가입 암호 <input id="jcGp" autocomplete="off" placeholder="운영자에게 받은 가입 암호"></label>') +
+    '<p style="margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line-2,#EEF0F3);font-weight:700">여기부터는 선생님이 새로 정하는 비밀번호예요</p>' +
     '<label>공간 비밀번호 (8자 이상) <input id="jcPw" type="password" autocomplete="new-password"></label>' +
     '<label>한 번 더 <input id="jcPw2" type="password" autocomplete="new-password"></label>' +
     '<p class="hint">학생 이름과 기록은 이 비밀번호로 잠가서 저장해요. 운영자도 풀 수 없어요. 함께 쓰는 선생님께도 이 비밀번호를 알려 주세요.</p>' +
@@ -462,7 +463,7 @@ async function viewCreate() {
     const name = picked || (admin ? $('#jcFind').value.trim().replace(/\s+/g, ' ') : '');
     if (!name) return msg('#jcM', '학교를 찾아서 골라 주세요.', 'err');
     const gp = admin ? '' : $('#jcGp').value.trim();
-    if (!admin && !gp) return msg('#jcM', '가입 암호를 넣어 주세요.', 'err');
+    if (!admin && !gp) return msg('#jcM', '가입 코드를 넣어 주세요.', 'err');
     if (pw.length < 8) return msg('#jcM', '비밀번호는 8자 이상으로 해 주세요.', 'err');
     if (pw !== pw2) return msg('#jcM', '두 비밀번호가 달라요.', 'err');
     const b = $('#jcMk'); busy(b, true);
@@ -484,18 +485,18 @@ async function viewCreate() {
       await C.rememberKey(sid, key);
       window.__jcName = name;
       viewRecovery(sid, rc);
-    } catch (e) { busy(b, false); msg('#jcM', String(e && e.code).includes('permission-denied') ? '공간을 만들 수 없어요. 가입 암호가 맞는지 확인해 주세요.' : fb.errText(e), 'err'); }
+    } catch (e) { busy(b, false); msg('#jcM', String(e && e.code).includes('permission-denied') ? '공간을 만들 수 없어요. 가입 코드가 맞는지 확인해 주세요.' : fb.errText(e), 'err'); }
   };
 }
-// 운영자: 가입 암호 하나 + 학교 목록 (선생님은 목록에서 학교를 골라야 하고, 학교 이름은 목록에 적힌 그대로 들어감)
+// 운영자: 가입 코드 하나 + 학교 목록 (선생님은 목록에서 학교를 골라야 하고, 학교 이름은 목록에 적힌 그대로 들어감)
 async function viewCodes() {
   if (!(await isAdmin())) return viewSpaces();
   const [sc, main, spaces, reqs] = await Promise.all([loadSchools(), fb.get('gate/main').catch(() => null), fb.list('spaces').catch(() => []), fb.list('ownreqs').catch(() => [])]);
   const cnt = {}; spaces.forEach((x) => { cnt[x.data.name] = (cnt[x.data.name] || 0) + 1; });
   const names = sc.names.slice().sort((a, b) => a.localeCompare(b, 'ko'));
   const save = (n, off, codes) => { const c = {}, src = codes || sc.codes; n.forEach((x) => { if (src[x]) c[x] = src[x]; }); return fb.set('gate/schools', { names: n, off: off.filter((x) => n.indexOf(x) >= 0), codes: c, at: fb.NOW }); };
-  view(shell('가입 관리', '가입 암호와 학교 목록',
-    '<label>가입 암호 (선생님들께 알려 주는 암호 하나) <input id="jcGp" maxlength="40" autocomplete="off" value="' + esc((main && main.pass) || '') + '" placeholder="아직 없어요 — 정해서 저장해 주세요"></label>' +
+  view(shell('가입 관리', '가입 코드와 학교 목록',
+    '<label>가입 코드 (선생님들께 알려 주는 코드 하나) <input id="jcGp" maxlength="40" autocomplete="off" value="' + esc((main && main.pass) || '') + '" placeholder="아직 없어요 — 정해서 저장해 주세요"></label>' +
     '<div class="jc-row"><button type="button" id="jcGpS">암호 저장</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><p class="hint">암호를 바꾸면 그때부터 새 암호로만 새 공간을 만들 수 있어요. 이미 만든 공간은 그대로예요.</p><div id="jcM"></div>' +
     (reqs.length ? '<h2 style="margin-top:22px">주인 넘겨받기 요청 <span class="hint" style="font-weight:600">' + reqs.length + '건</span></h2><p class="hint" style="margin:4px 0 8px">주인 선생님이 넘기지 않고 학교를 떠난 공간이에요. 요청한 선생님이 그 학교에 계신 분이 맞는지 확인한 뒤 넘겨 주세요. 예전 주인은 함께 쓰는 선생님으로 남아요.</p><table id="jcOq">' +
       reqs.map((r) => { const at = r.data.at && r.data.at.seconds ? new Date(r.data.at.seconds * 1000) : (typeof r.data.at === 'number' ? new Date(r.data.at) : null);
@@ -527,9 +528,9 @@ async function viewCodes() {
   }; });
   $$('[data-oqx]').forEach((b) => { b.onclick = async () => { if (!window.confirm('이 요청을 지울까요? 주인은 바뀌지 않아요.')) return; busy(b, true); try { await fb.del('ownreqs/' + b.dataset.oqx); viewCodes(); } catch (err) { busy(b, false); msg('#jcOqM', fb.errText(err), 'err'); } }; });
   $('#jcGpS').onclick = async (e) => {
-    const pass = $('#jcGp').value.trim(); if (pass.length < 4) return msg('#jcM', '가입 암호는 4자 이상으로 해 주세요.', 'err');
+    const pass = $('#jcGp').value.trim(); if (pass.length < 4) return msg('#jcM', '가입 코드는 4자 이상으로 해 주세요.', 'err');
     busy(e.target, true);
-    try { await fb.set('gate/main', { pass, hash: await gateHash(pass), at: fb.NOW }); busy(e.target, false); msg('#jcM', '가입 암호를 저장했어요.', 'ok'); }
+    try { await fb.set('gate/main', { pass, hash: await gateHash(pass), at: fb.NOW }); busy(e.target, false); msg('#jcM', '가입 코드를 저장했어요.', 'ok'); }
     catch (err) { busy(e.target, false); msg('#jcM', fb.errText(err), 'err'); }
   };
   $('#jcNeis').onclick = async (e) => {
