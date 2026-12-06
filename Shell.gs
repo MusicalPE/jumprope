@@ -9,7 +9,7 @@
  * 배포 설정: 다음 사용자로 실행 = 나, 액세스 권한 = 모든 사용자
  *************************************************************/
 
-const SHELL_VERSION = 12;                      // 껍데기 판 (화면이 확인함)  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk  12: 학생이 고른 동물을 시트에 기억 (다른 기기·점프 Live 레이싱에서도 내 동물) — setStudentPet · getPetsPublic
+const SHELL_VERSION = 13;                      // 껍데기 판 (화면이 확인함)  13: AI 응원 문구에 학생 이름을 보내지 않음 — 반 전체 수치만 보내고 반 전체를 응원  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk  12: 학생이 고른 동물을 시트에 기억 (다른 기기·점프 Live 레이싱에서도 내 동물) — setStudentPet · getPetsPublic
 const APP_URL = 'https://musicalpe.github.io/jumprope/';
 const BETA_URL = 'https://musicalpe.github.io/jumprope/beta/';
 
@@ -1453,19 +1453,18 @@ function buildMotivationPrompt_() {
   const summary = getStudentsSummary();
   const list = summary.list || [];
   const totalJumps = list.reduce(function (s, r) { return s + r.total; }, 0);
-  const top = list[0];
   const today = getTodaySummaryPublic();
+  const todayJumps = (today.list || []).reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0);   // 13판: 학생 이름은 제미나이에 보내지 않음 (반 전체 수치만)
   const streak = getStreakSummaryPublic();
   const types = getJumpTypes_();
   return '너는 초등학생들의 줄넘기 운동을 지도하는 체육 선생님이다.\n' +
     '우리 반 상황: 참여 학생 ' + list.length + '명, 누적 줄넘기 ' + totalJumps + '회.\n' +
-    (top ? ('누적 1위: ' + top.name + ' 학생 (' + top.total + '회).\n') : '') +
-    (today.list.length ? ('오늘 가장 많이 뛴 학생: ' + today.list[0].name + ' (' + today.list[0].total + '회).\n') : '오늘은 아직 승인된 기록이 없다.\n') +
-    (streak.list.length ? ('연속 기록 1위: ' + streak.list[0].name + ' (' + streak.list[0].streak + '일 연속).\n') : '') +
+    (today.list.length ? ('오늘 뛴 학생 ' + today.list.length + '명, 오늘 모두 ' + todayJumps + '회.\n') : '오늘은 아직 승인된 기록이 없다.\n') +
+    (streak.list.length ? ('가장 오래 이어 뛴 기록: ' + streak.list[0].streak + '일 연속.\n') : '') +
     '연습하는 줄넘기 종류: ' + types.join(', ') + '.\n' +
     '오늘 날짜: ' + formatDate_(new Date()) + '.\n' +
     '이 상황에 맞게 학생들을 격려하고 꾸준한 운동 습관을 응원하는 한국어 문장을 1~2문장, 60자 이내로 써줘. ' +
-    '특정 학생 이름은 넣어도 되고 안 넣어도 된다. 매일 다른 느낌이 나도록 표현을 바꿔줘. ' +
+    '학생 한 사람을 가리키지 말고 우리 반 전체를 함께 응원해줘. 매일 다른 느낌이 나도록 표현을 바꿔줘. ' +
     '따옴표, 이모지, 설명 없이 문장만 출력해.';
 }
 
