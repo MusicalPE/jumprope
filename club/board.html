@@ -216,6 +216,7 @@
   .rk3 .rk-x { display: none; }
   .rk3 .rk-b { display: none; }
   .rk3 > .card.rk-open .rk-b { display: inline; }
+  @media (max-width: 639.98px) { .rk3 .rk-b { display: inline; } }   /* 휴대폰은 한 칸이 넓어서 월계관도 그냥 보여요 */
   .rk3 > .card { position: relative; transition: margin .16s ease, box-shadow .16s ease; }
   .rk3 > .card.rk-open { z-index: 5; box-shadow: 0 10px 30px rgba(31,41,55,.20); }
   .rk3 > .card.rk-open:nth-child(1) { margin-right: -62%; }
