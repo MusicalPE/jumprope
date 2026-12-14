@@ -761,6 +761,88 @@
 .jc-setup textarea{width:100%;min-height:150px;font-family:inherit;font-size:.95em;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}.jc-setup .jc-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:18px}.jc-setup h2{margin:0 0 6px}
 .jc-setup .jc-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}.jc-setup .jc-opt input[type=checkbox]{margin-top:4px;flex:0 0 auto}.jc-setup .jc-opt b{display:block}.jc-setup .jc-opt span{font-size:.88em;color:#64748B}
 @media print{.jc-noprint{display:none!important}}
+/* ===== 2026-12 새 디자인 (제미나이 안) — 색·모양만 덧씌움, 기능은 그대로 ===== */
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --ink:#1E293B; --ink-2:#334155; --muted:#475569; --faint:#94A3B8;
+  --line:#E2E8F0; --line-2:#E2E8F0; --line-strong:#CBD5E1;
+  --coral:#F26A3D; --coral-dark:#DC572B; --coral-tint:#FFF1EC; --coral-tint-2:#FFD4C4;
+  --sky:#0EA5E9; --sky-dark:#0284C7; --sky-tint:#E0F2FE;
+  --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px;
+  --shadow:0 4px 16px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.03);
+  --shadow-btn:0 4px 12px rgba(242,106,61,.24);
+  --focus:0 0 0 3px rgba(242,106,61,.2);
+}
+body{background:var(--bg);color:var(--ink)}
+/* 머리 */
+.topbar{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 20px;box-shadow:var(--shadow);margin-bottom:20px}
+.brand-mark img{width:44px;height:44px}
+.btn-outline{height:44px;border-radius:var(--r-md);border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600}
+.btn-outline:hover{background:#F1F5F9;border-color:var(--line-strong);color:var(--ink)}
+/* 히어로: 코랄 큰 판 → 흰 카드 + 코랄 강조 */
+.hero{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.hero::before,.hero::after{display:none!important}
+.hero h1{color:var(--ink)!important;font-size:1.7em}
+.hero-sub{color:var(--muted);opacity:1}
+.today-lead{background:var(--coral)!important;color:#fff!important;border:0!important;border-radius:var(--r-md)!important;box-shadow:var(--shadow-btn)}
+.today-lead.lead-week,.today-lead.lead-streak{background:var(--coral-tint)!important;color:var(--ink)!important;box-shadow:none;border:1px solid var(--coral-tint-2)!important}
+.today-lead.lead-week .today-lead-tag,.today-lead.lead-streak .today-lead-tag{color:var(--coral-dark);opacity:1}
+.today-lead-name{font-family:'Jua',sans-serif;font-weight:400;font-size:1.3em}
+/* 한마디 */
+.note-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.note-panel::before{display:none}
+/* 숫자 카드 */
+.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px 18px}
+.stat-accent{display:none!important}
+.stat-label{font-size:.82em;font-weight:600;color:var(--muted)}
+.stat-value{font-family:'Jua',sans-serif;font-weight:400;font-size:2.1em;letter-spacing:-.02em;color:var(--ink)}
+.stat-grid .stat-card:nth-child(2){background:var(--coral);border-color:var(--coral)}
+.stat-grid .stat-card:nth-child(2) .stat-label{color:rgba(255,255,255,.9)}
+.stat-grid .stat-card:nth-child(2) .stat-value{color:#fff}
+/* 카드 · 제목 */
+.card,.chart-wrap,.dash-chart{background:var(--surface);border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:var(--shadow)}
+.card h2,.dash-chart .chart-head h1{font-family:'Jua',sans-serif;font-weight:400;font-size:1.45em;color:var(--ink)}
+/* 입력 */
+select,input[type=number],input[type=text],input[type=password],input[type=datetime-local]{height:56px;border:1.5px solid var(--line-strong)!important;border-radius:var(--r-md)!important;font-size:1.05em;font-weight:600;color:var(--ink);background-color:#fff}
+select:focus,input:focus{outline:none;border-color:var(--coral)!important;box-shadow:var(--focus)}
+label{font-weight:700;color:var(--muted)}
+/* 단추 */
+button[type=submit],#recordForm button[type=submit]{height:56px;padding:0 28px;border-radius:var(--r-md);background:var(--coral);font-family:'Jua',sans-serif;font-weight:400;font-size:1.2em;box-shadow:var(--shadow-btn);border:0}
+button[type=submit]:hover{background:var(--coral-dark)}
+#cameraBtn{height:56px;padding:0 24px;border-radius:var(--r-md);background:var(--sky)!important;color:#fff!important;border:0!important;font-family:'Jua',sans-serif;font-weight:400;font-size:1.2em}
+#cameraBtn:hover{background:var(--sky-dark)!important}
+#bleBtn{height:56px;border-radius:var(--r-md)}
+.pick{border-radius:var(--r-lg)!important;border:1px solid var(--line)!important}
+/* 표 */
+table th{background:#F8FAFC;color:var(--muted);font-weight:700}
+table td,table th{border-color:var(--line)!important}
+.tbl-chip{background:var(--coral-tint);color:var(--coral-dark);border-radius:999px}
+.today-lead.lead-week .today-lead-count,.today-lead.lead-streak .today-lead-count{color:var(--coral-dark);opacity:1}
+.chart-filter select{height:44px;font-size:.95em}
+.stat-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 학생 화면 */
+.pet-pic{background:var(--coral-tint);border-radius:var(--r-lg)}
+.pet-name{font-family:'Jua',sans-serif;font-weight:400;font-size:1.5em}
+.pet-bar{height:14px;background:#E2E8F0}
+.pet-stg{border:1px solid var(--line);background:#F1F5F9;border-radius:var(--r-md);padding:8px 4px;font-weight:700}
+.pet-stg.done{border-color:var(--coral-tint-2)}
+.pet-stg.on{border-color:var(--coral)}
+.bdgs{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg)}
+/* 기록 승인 */
+button[data-action=approve]{height:42px;padding:0 16px;border:0;border-radius:var(--r-sm);background:#10B981;color:#fff;font-weight:700;box-shadow:none}
+button[data-action=approve]:hover{background:#059669}
+button[data-action=reject]{height:42px;padding:0 14px;border:1px solid #FECACA;border-radius:var(--r-sm);background:#FEE2E2;color:#B91C1C;font-weight:700;box-shadow:none}
+table td{padding-top:12px;padding-bottom:12px}
+/* 관리자 메뉴 */
+.admin-nav{border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;width:220px}
+.admin-nav button{height:48px;border-radius:var(--r-md);font-size:1em;color:var(--muted)}
+.admin-nav button.on{background:var(--coral-tint);color:var(--coral)}
+.admin-nav button .ico{display:none}
+/* 접속 QR */
+.qr-sheet{border-radius:var(--r-xl)}
+.qr-sheet-head{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
+.qr-sheet-head *{color:var(--ink)!important}
+.qr-box{border:3px solid var(--ink);border-radius:var(--r-lg)}
+
 </style>
 <script>
 /* 학생 접속 주소 QR — 메인 화면 버튼·관리자 메뉴에서 같이 씀 (v1.6.1) */
