@@ -141,6 +141,20 @@
   td.nm { white-space: nowrap; }   /* 이름·학년은 한 줄로 (좁은 화면에서는 학교 칸이 줄바꿈) */
   .sch { white-space: nowrap; } .sch-s { display: none; }
   @media (max-width: 560px) { .sch-f { display: none; } .sch-s { display: inline; } }
+/* ===== 2026-12 새 디자인 (Jump Us와 맞춤) ===== */
+:root{--bg:#F6F7F9;--ink:#1E293B;--ink-2:#334155;--muted:#475569;--faint:#94A3B8;--line:#E2E8F0;--line-2:#E2E8F0;--coral-dark:#DC572B;--r-lg:20px;--shadow:0 4px 16px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.03)}
+body{background:var(--bg)}
+.hero{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)}
+.hero p{opacity:1;color:var(--muted)}
+.hero-mid #heroSub{color:var(--ink)}
+.hero-mid #heroSub b,.hero-note b{color:var(--coral)}
+.hero-logo{box-shadow:none;border:1px solid var(--line)}
+.hero-slogan{border-top-color:var(--line)!important;color:var(--coral-dark)}
+.hero select{border:1.5px solid #CBD5E1;height:44px}
+.card{border:1px solid var(--line)}
+table th{background:#F8FAFC;color:var(--muted)}
+.hof .laurel [stroke="#FFFFFF"],.hof .laurel [stroke="#fff"]{stroke:var(--coral)}
+.hof .laurel [fill="#FFFFFF"],.hof .laurel [fill="#fff"]{fill:var(--coral)}
 </style>
 <style>
   .month { margin-bottom: 18px; }
