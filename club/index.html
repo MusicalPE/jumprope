@@ -2883,7 +2883,7 @@ function loadWeekSummary() {
 function renderWeekSummary(res) {
   const list = res.list || [];
   if (list.length === 0) {
-    document.getElementById('weekLeadName').textContent = '이번주 기록이 아직 없어요';
+    document.getElementById('weekLeadName').textContent = '아직 이번주 기록이 없어요';
     document.getElementById('weekLeadCount').textContent = '월요일부터 시작해봐요!';
   } else {
     showLead('week', list, 'total', '이번주 ' + list[0].total.toLocaleString() + '회');
@@ -2911,7 +2911,7 @@ function renderTodaySummary(res) {
   document.getElementById('statGoal').textContent = reached;
 
   if (list.length === 0) {
-    document.getElementById('todayLeadName').textContent = '아직 오늘 승인된 기록이 없어요';
+    document.getElementById('todayLeadName').textContent = '아직 오늘 기록이 없어요';
     document.getElementById('todayLeadCount').textContent = '첫 기록의 주인공이 되어보세요!';
   } else {
     showLead('today', list, 'total', '오늘 ' + list[0].total.toLocaleString() + '회');
