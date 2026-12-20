@@ -443,7 +443,7 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
       if (narrow && !big && i !== ai) return;   // 휴대폰: 큰 도시와 지금 도시만
       pins += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (narrow ? (big ? 5 : 4) : (big ? 6 : 4)) + '" fill="' + (on ? '#F26A3D' : '#fff') + '" stroke="' + (on ? '#fff' : '#1F6FB5') + '" stroke-width="2"><title>' + c[0] + ' · ' + EJ_KM[i].toLocaleString('ko-KR') + 'km</title></circle>';
       if (show) lbls += '<text class="ej-lbl" x="' + Math.min(W - 26, Math.max(26, x)).toFixed(1) + '" y="' + (y + 24).toFixed(1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#fff" stroke="#14507F" stroke-width="3" paint-order="stroke">' + c[0] + '</text>'; });
-    const sea = ejState.onSea, ky = yAt(xc, tr), kw = sea ? (narrow ? 56 : 68) : (narrow ? 36 : 44), kh = kw * (sea ? 480 / 405 : 480 / 243);   // 뭍: 줄넘기 하는 아이(243x480) · 바다: 배 탄 아이(405x480)
+    const sea = ejState.onSea, ky = yAt(xc, tr), kw = sea ? (narrow ? 76 : 92) : (narrow ? 44 : 54), kh = kw * (sea ? 480 / 561 : 480 / 300);   // 뭍: 줄넘기 하는 아이(300x480) · 바다: 배 탄 아이(561x480)
     // 다음 도시의 랜드마크: 도시가 촘촘해서 핀 위에 두면 아이에게 가려짐 → 하늘 오른쪽 위에 "다음 도시" 로 띄움 (아이가 오른쪽 끝에 가면 왼쪽 위로)
     const ni = Math.min(EJ.length - 1, ai + 1), ls = narrow ? 54 : 78, right = xc < W * .62, lx = right ? W - ls - (narrow ? 10 : 22) : (narrow ? 10 : 22), ly = narrow ? 6 : 10;
     const boat = EJ_LM[EJ[ni][0]] ? '<g class="ej-lm"><image href="' + EJ_IMG + 'journey/w-' + EJ_LM[EJ[ni][0]] + '.webp" x="' + lx + '" y="' + ly + '" width="' + ls + '" height="' + ls + '" preserveAspectRatio="xMidYMax meet"/>' +
@@ -466,7 +466,7 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
       '<path d="' + arc(X0, X1, tr) + '" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>' +
       (xc > X0 + .5 ? '<path d="' + arc(X0, xc, tr) + '" fill="none" stroke="#F26A3D" stroke-width="6" stroke-linecap="round"/>' : '') +
       pins + lbls + boat + globe +
-      '<g class="ej-kid"><image href="' + EJ_IMG + 'journey/' + (sea ? 'kid-boat' : 'kid') + '.webp" x="' + (xc - kw / 2).toFixed(1) + '" y="' + (ky - kh + (sea ? 6 : -2)).toFixed(1) + '" width="' + kw + '" height="' + kh.toFixed(1) + '"/></g></svg>';
+      '<g class="ej-kid"><image href="' + EJ_IMG + 'journey/' + (sea ? 'kid-boat' : 'kid') + '.webp" x="' + (xc - kw / 2).toFixed(1) + '" y="' + (ky - kh + (sea ? 10 : -2)).toFixed(1) + '" width="' + kw + '" height="' + kh.toFixed(1) + '"/></g></svg>';
   }
   let ejRT = 0; window.addEventListener('resize', function(){ clearTimeout(ejRT); ejRT = setTimeout(ejDraw, 120); });
   function showEarthMap(){
