@@ -695,7 +695,7 @@
   .jr-stop.near.on i { background: #F26A3D; }
   .jr-me { position: absolute; bottom: 2px; width: 64px; height: 102px; transform: translateX(-50%); z-index: 3; pointer-events: none; }
   .jr-me img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; animation: jrHop .9s ease-in-out infinite; filter: drop-shadow(0 1px 1.5px rgba(60,40,20,.28)); }
-  .jr-me.sea { bottom: 9px; width: 74px; height: 88px; }
+  .jr-me.sea { bottom: 9px; width: 100px; height: 88px; }
   .jr-me.sea img { animation: jrBob 2.4s ease-in-out infinite; }
   @keyframes jrBob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
   .jr-me::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 30px; height: 7px; margin-left: -15px; border-radius: 50%; background: rgba(40,60,30,.22); animation: jrShadow .9s ease-in-out infinite; }
@@ -1552,7 +1552,7 @@ const JOURNEY = {
     const LM = { '대전': 'daejeon', '서울': 'seoul', '춘천': 'chuncheon', '강릉': 'gangneung', '안동': 'andong', '포항': 'pohang', '부산': 'busan', '여수': 'yeosu', '제주': 'jeju', '목포': 'mokpo', '광주': 'gwangju', '전주': 'jeonju' };
     const isles = R.map(function(s, i){ return '<img class="jr-lm' + (s[1] === next[1] ? ' next' : '') + (i === 0 || i === R.length - 1 ? ' end' : '') + '" src="' + IMG + 'journey/lm-' + (LM[s[0]] || 'school') + '.webp" style="left:' + P(s[1]) + '" alt="" loading="lazy">'; }).join('');
     const onSea = !!(next[2] && at !== next[0]);
-    const kid = '<img src="' + IMG + 'journey/' + (onSea ? 'kid-boat' : 'kid') + '.webp" alt="">';
+    const kid = '<img src="' + IMG + 'journey/' + (onSea ? 'kid-boat' : 'kid') + '.webp?v=2" alt="">';
     return '<div class="jr-head"><div><span class="jr-tag" data-our="{our} 줄넘기 여행">' + (APP.ourLabel || '우리 반') + ' 줄넘기 여행</span><h2>국토 대장정 <small>' + c.start + ' 출발 · 약 ' + goalKm.toLocaleString() + 'km</small></h2></div>' +
       '<div class="jr-num"><b class="mono">' + this.km(cur) + 'km</b> 왔어요' + (laps ? ' · <b>' + laps + '번</b> 완주!' : '') + '</div></div>' +
       '<div class="jr-scene"><div class="jr-land">' + land + isles + '</div><div class="jr-track"><div class="jr-rope"></div><div class="jr-rest" style="left:' + pct.toFixed(2) + '%"></div>' + seas + stops +

@@ -466,7 +466,7 @@ function schHtml(v){ const esc = function(x){ return String(x).replace(/[&<>"]/g
       '<path d="' + arc(X0, X1, tr) + '" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>' +
       (xc > X0 + .5 ? '<path d="' + arc(X0, xc, tr) + '" fill="none" stroke="#F26A3D" stroke-width="6" stroke-linecap="round"/>' : '') +
       pins + lbls + boat + globe +
-      '<g class="ej-kid"><image href="' + EJ_IMG + 'journey/' + (sea ? 'kid-boat' : 'kid') + '.webp" x="' + (xc - kw / 2).toFixed(1) + '" y="' + (ky - kh + (sea ? 10 : -2)).toFixed(1) + '" width="' + kw + '" height="' + kh.toFixed(1) + '"/></g></svg>';
+      '<g class="ej-kid"><image href="' + EJ_IMG + 'journey/' + (sea ? 'kid-boat' : 'kid') + '.webp?v=2" x="' + (xc - kw / 2).toFixed(1) + '" y="' + (ky - kh + (sea ? 10 : -2)).toFixed(1) + '" width="' + kw + '" height="' + kh.toFixed(1) + '"/></g></svg>';
   }
   let ejRT = 0; window.addEventListener('resize', function(){ clearTimeout(ejRT); ejRT = setTimeout(ejDraw, 120); });
   function showEarthMap(){
