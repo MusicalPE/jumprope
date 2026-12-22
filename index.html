@@ -3693,7 +3693,12 @@ function liveProOn(){ try { return !!localStorage.getItem('jrl_pro'); } catch (e
     if (!w) document.getElementById('liteMsg').textContent = '새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'; }); }
   else { const xc = document.getElementById('openLiteBtn'); if (xc) xc.closest('.card').remove(); }
   // 점프 Live (Pro): 선생님 자기 파이어베이스로 실시간 (연결 정보는 점프 Live 의 pro.html 이 이 브라우저에 기억 — jrl_pro)
-  if (APP.shell && APP.shell.lite) {
+  // 전용 점프 라이브가 이미 열린 학교는 연결할 것이 없음 → 그 칸을 '점프 Live (Pro)'로 보여 주고 연결 칸은 뺌 (따로 연결해 둔 브라우저면 둘 다)
+  if (APP.shell && APP.shell.live && !liveProOn()) {
+    const pc = document.getElementById('liveProCard'), h = document.querySelector('#liveFbCard h2'); if (pc) pc.remove();
+    if (h) h.innerHTML = '점프 Live (Pro) <span style="font-size:13px;font-weight:600;font-family:\'Pretendard\',sans-serif;color:var(--coral-dark);">연결되어 있어요</span>';
+    document.getElementById('openLiveBtn').textContent = '점프 Live (Pro) 열기 →';
+  } else if (APP.shell && APP.shell.lite) {
     const pb = document.getElementById('openProBtn'), ps = document.getElementById('proSetBtn'), tail = 's=' + encodeURIComponent(APP.shellUrl) + (APP.club ? '&club=1' : '');
     const show = function(){ const on = liveProOn(); pb.textContent = on ? '점프 Live (Pro) 열기 →' : 'Pro 연결하기 →'; ps.style.display = on ? '' : 'none'; };
     const go = function(u){ if (!window.open(location.origin + '/jumpropelive/' + u, '_blank')) document.getElementById('proMsg').textContent = '새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'; };
