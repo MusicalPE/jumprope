@@ -936,7 +936,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1ItPU6WU1-buXQ_Cb9y
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.15.0', requiredShell: 1, latestShell: 13, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.16.0', requiredShell: 1, latestShell: 13, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -2282,12 +2282,19 @@ document.addEventListener('DOMContentLoaded', function(){
 
     <section class="tab-pane" data-tab="live">
     <div class="card">
-      <h2>점프 Live (Lite) <span style="font-size:13px;font-weight:600;color:var(--coral-dark);">학교 시트만으로</span></h2>
+      <h2>점프 Live (Lite) <span style="font-size:13px;font-weight:600;font-family:'Pretendard',sans-serif;color:var(--coral-dark);">학교 시트만으로</span></h2>
       <p class="hint">바깥 서버 없이 이 학교 시트만으로 수업 방을 열어요. 학생은 1인 1기기로 카메라 판정기에서 뛰고, 큰 화면에는 <b>끝나고 한 번에</b>(또는 10·15·20·30초마다 잠깐씩, 또는 바로바로) 공개돼요. 끝나면 결과가 <b>승인된 카메라 기록</b>으로 들어가요.</p>
       <p class="hint">학생 화면의 숫자는 몇 초씩 늦게 모일 수 있어서, 끝난 뒤 결과를 모두 모아 한꺼번에 보여 줘요. 껍데기 <b>6판</b>부터 쓸 수 있어요.</p>
       <p class="hint"><b>학교와 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>학교와 함께</b>를 누르면 다른 학교와 같은 시각에 시작해 실시간 대결이나 두 학교 함께 박 깨기를 할 수 있어요 (전국 현황판 참여가 켜져 있어야 해요).</p>
       <button type="button" id="openLiteBtn">점프 Live (Lite) 열기 →</button>
       <p id="liteMsg" class="hint"></p>
+    </div>
+    <div class="card" id="liveProCard">
+      <h2>점프 Live (Pro) <span style="font-size:13px;font-weight:600;font-family:'Pretendard',sans-serif;color:var(--coral-dark);">내 파이어베이스로 실시간</span></h2>
+      <p class="hint">아이들 횟수가 큰 화면에 <b>바로바로</b> 보이고, 릴레이처럼 실시간이 필요한 놀이까지 모두 쓸 수 있어요. 끝나면 Lite처럼 결과가 <b>승인된 카메라 기록</b>으로 들어가요.</p>
+      <p class="hint">선생님 구글 계정에 무료 파이어베이스를 하나 만들어 연결해요. 처음 한 번 15~20분쯤 걸리고, 순서대로 안내해 드려요. 파이어베이스에는 학생 이름 없이 학년·반·번호와 횟수만 잠깐 올라가고, 방을 닫으면 지워져요.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" id="openProBtn">Pro 연결하기 →</button><button type="button" class="btn-outline" id="proSetBtn" style="display:none">연결 정보 보기</button></div>
+      <p id="proMsg" class="hint"></p>
     </div>
     <div class="card" id="liveFbCard">
       <h2>점프 라이브 (한 반이 함께 뛰기)</h2>
@@ -3674,6 +3681,8 @@ loadTypes();
   document.getElementById('qrSaveBtn').addEventListener('click', function(){ try { JRQR.download(url, '줄넘기기록_학생접속QR.png'); } catch (e) { alert('QR 이미지를 만들지 못했습니다: ' + e.message); } });
 })();
 
+function liveProOn(){ try { return !!localStorage.getItem('jrl_pro'); } catch (e) { return false; } }   // 이 브라우저에 점프 Live (Pro) 를 연결해 두었는지
+
 /* ---- 탭 전환 (마지막에 본 탭을 기억) ---- */
 (function(){
   const nav = document.getElementById('adminNav');
@@ -3683,6 +3692,15 @@ loadTypes();
     const w = window.open(location.origin + '/jumpropelive/monitor.html?lite=1' + (APP.club ? '&club=1' : '') + '&s=' + encodeURIComponent(APP.shellUrl), '_blank');
     if (!w) document.getElementById('liteMsg').textContent = '새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'; }); }
   else { const xc = document.getElementById('openLiteBtn'); if (xc) xc.closest('.card').remove(); }
+  // 점프 Live (Pro): 선생님 자기 파이어베이스로 실시간 (연결 정보는 점프 Live 의 pro.html 이 이 브라우저에 기억 — jrl_pro)
+  if (APP.shell && APP.shell.lite) {
+    const pb = document.getElementById('openProBtn'), ps = document.getElementById('proSetBtn'), tail = 's=' + encodeURIComponent(APP.shellUrl) + (APP.club ? '&club=1' : '');
+    const show = function(){ const on = liveProOn(); pb.textContent = on ? '점프 Live (Pro) 열기 →' : 'Pro 연결하기 →'; ps.style.display = on ? '' : 'none'; };
+    const go = function(u){ if (!window.open(location.origin + '/jumpropelive/' + u, '_blank')) document.getElementById('proMsg').textContent = '새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'; };
+    pb.addEventListener('click', function(){ go((liveProOn() ? 'monitor.html?pro=1&' : 'pro.html?') + tail); });
+    ps.addEventListener('click', function(){ go('pro.html?' + tail); });
+    window.addEventListener('focus', show); show();
+  } else { const pc = document.getElementById('liveProCard'); if (pc) pc.remove(); }
   if (!(APP.shell && APP.shell.live)) { const fc = document.getElementById('liveFbCard'); if (fc) fc.remove(); }
   if (!(APP.shell && (APP.shell.live || APP.shell.lite))) { Array.prototype.forEach.call(document.querySelectorAll('[data-tab="live"]'), function(el){ el.remove(); }); }
   if (APP.shell && (APP.shell.live || APP.shell.lite)) { const lb = document.getElementById('openLiveBtn'); if (lb) lb.addEventListener('click', function(){
@@ -3822,7 +3840,7 @@ function nyMark(){ return rpc('setExtraSettings', [token, { ny: new Date().getFu
       const live = APP.shell && APP.shell.live, lite = APP.shell && APP.shell.lite;
       if (!live && !lite) { alert('점프 Live는 껍데기 6판부터 쓸 수 있어요.'); return; }
       const q = '&duel=' + encodeURIComponent(t.dataset.drun) + (t.dataset.dbak ? '&bak=' + t.dataset.dbak : '&dur=' + t.dataset.ddur);
-      const url = location.origin + '/jumpropelive/monitor.html?' + (live ? '' : 'lite=1' + (APP.club ? '&club=1' : '') + '&') + 's=' + encodeURIComponent(APP.shellUrl) + q;
+      const url = location.origin + '/jumpropelive/monitor.html?' + (liveProOn() ? 'pro=1' + (APP.club ? '&club=1' : '') + '&' : live ? '' : 'lite=1' + (APP.club ? '&club=1' : '') + '&') + 's=' + encodeURIComponent(APP.shellUrl) + q;
       if (!window.open(url, '_blank')) alert('새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.');
       return;
     }
@@ -3952,7 +3970,7 @@ function nyMark(){ return rpc('setExtraSettings', [token, { ny: new Date().getFu
     if (t.dataset.prop) { const s = document.querySelector('[data-pslot="' + t.dataset.prop + '"]').value; act('postReply', { id: t.dataset.prop, t: 'propose', slot: s }, t); return; }
     if (t.dataset.pcancel && confirm('이 도전장을 내릴까요?')) { act('postCancel', { id: t.dataset.pcancel }, t); return; }
     if (t.dataset.live) { const live = APP.shell && APP.shell.live, lite = APP.shell && APP.shell.lite; if (!live && !lite) { alert('점프 Live는 껍데기 6판부터 쓸 수 있어요.'); return; }
-      const url = location.origin + '/jumpropelive/monitor.html?' + (live ? '' : 'lite=1' + (APP.club ? '&club=1' : '') + '&') + 's=' + encodeURIComponent(APP.shellUrl) + '&lmpost=' + encodeURIComponent(t.dataset.live);
+      const url = location.origin + '/jumpropelive/monitor.html?' + (liveProOn() ? 'pro=1' + (APP.club ? '&club=1' : '') + '&' : live ? '' : 'lite=1' + (APP.club ? '&club=1' : '') + '&') + 's=' + encodeURIComponent(APP.shellUrl) + '&lmpost=' + encodeURIComponent(t.dataset.live);
       if (!window.open(url, '_blank')) alert('새 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.'); }
   });
 })();
