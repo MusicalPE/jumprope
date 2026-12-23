@@ -56,6 +56,20 @@ with sync_playwright() as p:
     t=test('teacher@gmail.com'); check('다 맞으면 통과 · 내 Pro 주소가 나옴','모두 맞아요' in t and s.is_visible('#done'),t)
     check('시험 방이 남지 않음',not (rt('dump',{'db':PRO}) or {}).get('rooms'),rt('dump',{'db':PRO})); shot(s,'setup_done',full_page=True)
     my=s.inner_text('#myUrl')
+    # 1-2. 이미 연결한 학교에서 선생님 추가
+    a=page(); a.goto(ROOT+'/jumpropelive/pro.html?s='+SH); a.wait_for_selector('#addMail',state='visible')
+    check('연결한 뒤에는 추가하기 칸이 먼저 · 원래 이메일이 채워져 있음',a.input_value('#addMail')=='teacher@gmail.com, mate@school.kr' and not a.is_visible('#email'),a.input_value('#addMail')); shot(a,'add',full_page=True)
+    a.fill('#addMail',a.input_value('#addMail')+', new@school'); a.locator('#addMail').blur(); check('잘못된 이메일이면 복사 못 함',a.is_disabled('#addCopy') and 'new@school' in a.inner_text('#addMsg'))
+    a.fill('#addMail','teacher@gmail.com, mate@school.kr, new@school.kr'); a.click('#addCopy'); R=json.loads(a.evaluate("navigator.clipboard.readText()"))
+    a.click('#addUrl'); check('보낼 주소 = 내 Pro 주소',a.evaluate("navigator.clipboard.readText()")==my)
+    a.evaluate("window.open=u=>{window.__u=u}"); a.click('#addOpen'); check('규칙 화면 주소가 내 프로젝트',a.evaluate("window.__u")=='https://console.firebase.google.com/project/haessal-live/database/haessal-live-default-rtdb/rules',a.evaluate("window.__u"))
+    def can(mail):
+        try: urllib.request.urlopen(urllib.request.Request('http://localhost:8892/op',data=json.dumps({'db':PRO,'op':'update','path':'/','v':{'rooms/'+'B'*22+'/owner':mail,'rooms/'+'B'*22+'/meta':{'g':1,'c':1,'max':1,'at':1},'rooms/'+'B'*22+'/control':{'ph':'open'}},'auth':{'uid':mail,'email':mail}}).encode())); return True
+        except Exception: return False
+    n0=can('new@school.kr'); rt('rules',{'db':PRO,'rules':R}); check('규칙을 다시 올리면 새 선생님도 열 수 있음 (그 전에는 안 됨)',not n0 and can('new@school.kr'))
+    urllib.request.urlopen(urllib.request.Request('http://localhost:8892/op',data=json.dumps({'db':PRO,'op':'update','path':'/','v':{'rooms/'+'B'*22+'/control':None,'rooms/'+'B'*22+'/meta':None},'auth':{'uid':'new@school.kr','email':'new@school.kr'}}).encode()))
+    urllib.request.urlopen(urllib.request.Request('http://localhost:8892/op',data=json.dumps({'db':PRO,'op':'set','path':'rooms/'+'B'*22+'/owner','v':None,'auth':{'uid':'new@school.kr','email':'new@school.kr'}}).encode()))
+    a.reload(); check('더한 이메일도 기억함','new@school.kr' in a.input_value('#addMail')); a.click('#redo'); check('처음부터 다시 연결하기',a.is_visible('#email')); a.close()
     # 2. 방 열기
     m=page(); m.goto(my.replace('https://musicalpe.github.io',ROOT)); m.wait_for_selector('#btnIn',state='visible'); check('제목에 Pro','Pro' in m.inner_text('header h1')); m.click('#btnIn')
     m.wait_for_selector('#pwRow',state='visible',timeout=15000); m.fill('#inPw','1234'); m.click('#pwRow button'); m.wait_for_function("document.getElementById('clsChips').children.length>0",timeout=10000)
