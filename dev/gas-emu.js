@@ -18,6 +18,7 @@ function makeSheet(name){
       return {
         getValue: () => get(0, 0), setValue: (v) => { set(0, 0, v); return this; },
         getValues: () => { if (!rows.length) return [[]]; const out = []; for (let i = 0; i < nr; i++) { const rr = []; for (let j = 0; j < nc; j++) rr.push(get(i, j)); out.push(rr); } return out; },
+        setNumberFormat: () => sh.getRange(r, c, nr, nc),
         setValues: (vals) => { vals.forEach((rr, i) => rr.forEach((v, j) => set(i, j, v))); }
       };
     }
@@ -39,7 +40,7 @@ function createGas(opts){
       getUuid: () => crypto.randomUUID(),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(String(s), 'utf8').digest()).map(b => b > 127 ? b - 256 : b),
-      formatDate: (d, tz, f) => { d = new Date(d); return f.replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate())).replace('HH', pad(d.getHours())).replace('mm', pad(d.getMinutes())); }
+      formatDate: (d, tz, f) => { d = new Date(d); if (f === 'u') return String(d.getDay() || 7); if (f === 'H') return String(d.getHours()); return f.replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate())).replace('HH', pad(d.getHours())).replace('mm', pad(d.getMinutes())); }
     },
     Session: { getScriptTimeZone: () => 'Asia/Seoul' },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ _type: 'text', content: t, setMimeType() { return this; }, getContent() { return this.content; } }) },

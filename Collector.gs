@@ -23,7 +23,7 @@
  *              Rows = [[학생키, 가린이름, 학년, 게임, 난이도, 정답착지, 시도, 플레이초, 완주판수, 완주정답, 완주시도], ...]
  *************************************************************/
 
-const COLLECTOR_VERSION = 24;  // 24: 학생 순위 세 가지 — 많이 뛴 친구(총 횟수) · 100회 넘게 뛴 날 수 · 주 500회 적금(달성한 주 수)  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
+const COLLECTOR_VERSION = 25;  // 25: 실시간 학교 함께 뛰기에 '함께 보스 잡기'·'학교 대항 줄다리기'  // 24: 학생 순위 세 가지 — 많이 뛴 친구(총 횟수) · 100회 넘게 뛴 날 수 · 주 500회 적금(달성한 주 수)  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
 const TZ_ = 'Asia/Seoul';
 const STEADY_MIN = 100;   // 하루에 이만큼 넘게 뛰어야 '꾸준히 뛴 날' 하루로 침 (꾸준히 해서 효과가 있을 만한 양)
 const SAVE_GOAL = 500;     // 주 500회 적금: 한 주(월~일)에 이만큼 채우면 그 주 달성. 적금 합계는 주마다 여기까지만 쌓임
@@ -1088,6 +1088,7 @@ function fbBoard_(schs) {
 /************ 실시간 학교 함께 뛰기 (18판) ************
  * 두 학교 선생님 화면(점프 Live·Lite)이 같은 시각에 시작하고, 뛰는 동안 몇 초마다 우리 학교 합계를 올리고 상대 합계를 받아 감.
  * kind: 'vs' = 실시간 대결 (1·2·3분 한 판, 1인당 평균) · 'coop' = 두 학교 함께 박 깨기 (두 학교 들어온 인원 × 1인당 per 회, 3분 안에)
+ *       'boss' = 두 학교 함께 보스 잡기 (per = 체력 % 70·100·140, 2·3·5분) · 'tug' = 학교 대항 줄다리기 (1인당 평균, 판마다 '같이 시작', 3판 2승은 화면이 셈) — 25판
  * rv: 상대 숫자 보이기 — 'live' 바로바로 · 'i10'/'i20' 중간에 한 번씩 · 'end' 끝나고 공개 (방을 연 학교가 정함, 함께 박 깨기는 늘 바로바로)
  * 자료는 시트에 남기지 않고 캐시(6시간)에만 — 결과는 두 학교 화면에만 보이고 현황판에는 올리지 않음
  */
@@ -1131,14 +1132,14 @@ function lmFbMerge_(x) {
   if (!x.fb || !x.start || !fbCfg_()) return;
   const d = fbGet_('lm/' + x.fb); if (!d) return;
   [['a', 'h'], ['b', 'g']].forEach(function (q) { const v = d[q[0]], c = x[q[1]] || {}; if (v && (Number(v.t) || 0) > (c.t || 0)) x[q[1]] = { sum: Number(v.sum) || 0, players: Number(v.players) || 0, fin: !!v.fin, t: Number(v.t) || 0 }; });
-  [d.a, d.b].forEach(function (v) { const br = v && Number(v.broke) || 0; if (x.kind === 'coop' && br > 0 && (!x.broke || br < x.broke)) x.broke = br; });
+  [d.a, d.b].forEach(function (v) { const br = v && Number(v.broke) || 0; if (x.kind !== 'vs' && br > 0 && (!x.broke || br < x.broke)) x.broke = br; });
 }
 function lmOpen_(p) {
   const schools = loadSchools_(), me = duelSide_(p.key, schools);
-  const kind = p.kind === 'coop' ? 'coop' : 'vs';
-  const dur = kind === 'coop' ? 180 : ([60, 120, 180].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 60);
-  const per = kind === 'coop' ? ([30, 50, 100].indexOf(Number(p.per)) >= 0 ? Number(p.per) : 50) : 0;
-  const rv = kind === 'coop' ? 'live' : (['live', 'i10', 'i20', 'end'].indexOf(p.rv) >= 0 ? p.rv : 'live');
+  const kind = ['coop', 'boss', 'tug'].indexOf(p.kind) >= 0 ? p.kind : 'vs';
+  const dur = kind === 'coop' ? 180 : kind === 'boss' ? ([120, 180, 300].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 180) : ([60, 120, 180].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 60);
+  const per = kind === 'coop' ? ([30, 50, 100].indexOf(Number(p.per)) >= 0 ? Number(p.per) : 50) : kind === 'boss' ? ([70, 100, 140].indexOf(Number(p.per)) >= 0 ? Number(p.per) : 100) : 0;
+  const rv = kind !== 'vs' ? 'live' : (['live', 'i10', 'i20', 'end'].indexOf(p.rv) >= 0 ? p.rv : 'live');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     let code = '';
@@ -1168,7 +1169,8 @@ function lmStart_(p) {
     const x = lmGet_(code); if (!x) throw new Error('없거나 끝난 방이에요.');
     if (x.host !== me) throw new Error('방을 연 학교 선생님이 시작해요.');
     if (!x.guest) throw new Error('상대 학교가 아직 들어오지 않았어요.');
-    if (x.start && Date.now() < x.start + x.dur * 1000 + 20000) throw new Error('지금 판이 아직 끝나지 않았어요.');
+    const early = p.done && (x.kind === 'boss' || x.kind === 'tug') && Date.now() > x.start + 5000;   // 보스·줄다리기가 일찍 끝나 두 학교 결과가 다 모인 뒤
+    if (!early && x.start && Date.now() < x.start + x.dur * 1000 + 20000) throw new Error('지금 판이 아직 끝나지 않았어요.');
     x.round = (x.round || 0) + 1; x.start = Date.now() + 20000; x.id = 'm' + x.code + x.round;
     x.h = {}; x.g = {}; x.broke = 0;
     if (p.dur && x.kind === 'vs' && [60, 120, 180].indexOf(Number(p.dur)) >= 0) x.dur = Number(p.dur);
@@ -1192,9 +1194,9 @@ function lmPush_(p) {
     const d = x[k] || {}; if (d.fin) return lmPublic_(x, me);
     x[k] = { sum: Math.max(sum, d.sum || 0), players: Math.max(players, d.players || 0), fin: !!p.fin, t: Date.now() };
     const br = Math.round(Number(p.broke)) || 0;   // 함께 박 깨기: 박이 깨진 때(시작부터 ms) — 먼저 알린 쪽 값으로 두 화면이 같은 시간을 보여 줌
-    if (x.kind === 'coop' && br > 0 && br <= x.dur * 1000 + 5000 && !x.broke) x.broke = br;
+    if (x.kind !== 'vs' && br > 0 && br <= x.dur * 1000 + 5000 && !x.broke) x.broke = br;
     lmPut_(x);
-    if (x.fb && fbCfg_()) { const o = {}, v = x[k]; o['lm/' + x.fb + '/' + (k === 'h' ? 'a' : 'b')] = { sum: v.sum, players: v.players, fin: v.fin, broke: x.kind === 'coop' && br > 0 ? br : 0, t: v.t }; fbPatch_(o); }
+    if (x.fb && fbCfg_()) { const o = {}, v = x[k]; o['lm/' + x.fb + '/' + (k === 'h' ? 'a' : 'b')] = { sum: v.sum, players: v.players, fin: v.fin, broke: x.kind !== 'vs' && br > 0 ? br : 0, t: v.t }; fbPatch_(o); }
     return lmPublic_(x, me);
   } finally { lock.releaseLock(); }
 }
@@ -1219,19 +1221,19 @@ function lmLeave_(p) {
 /************ 도전장 게시판 (19판) ************
  * 열린 도전장: 한 학교가 종목·학년·인원·기한(·실시간이면 가능한 요일·시각)을 올리면 아무 학교나 '받기'
  *  - 각자 편한 때 뛰는 종목(run·bak·day): 받으면 바로 도전장 대결(Duels)로 이어짐
- *  - 실시간 종목(lvs 실시간 대결 · lcoop 함께 박 깨기): 받는 학교가 겹치는 시간 하나를 제안 → 버튼으로 주고받아 약속
+ *  - 실시간 종목(lvs 실시간 대결 · lcoop 함께 박 깨기 · lboss 함께 보스 잡기 · ltug 학교 대항 줄다리기): 받는 학교가 겹치는 시간 하나를 제안 → 버튼으로 주고받아 약속
  *    약속한 때 점프 Live의 '학교와 함께'가 lmForPost 로 이 두 학교 방을 바로 엶
  * 글은 정해진 문구(say 번호)와 버튼(t)으로만 주고받음 — 자유 글 없음. 운영자는 Hidden 칸에 1을 넣어 숨김
  * slots: '요일-시' (요일 1=월~5=금, 시 9·10·11·13·14) · 약속 시간: 'YYYY-MM-DD|시'
  */
 const SH_POSTS = 'Posts';
 const POST_HEADER_ = ['Id', 'Created', 'Host', 'Kind', 'Dur', 'Per', 'Rv', 'Grade', 'Players', 'Deadline', 'Slots', 'Say', 'Status', 'Guest', 'Duel', 'Lm', 'Thread', 'Promise', 'Hidden'];
-const POST_KINDS_ = ['run', 'bak', 'day', 'lvs', 'lcoop'];
+const POST_KINDS_ = ['run', 'bak', 'day', 'lvs', 'lcoop', 'lboss', 'ltug'];
 const POST_HOURS_ = [9, 10, 11, 13, 14];
 const POST_REPLIES_ = ['propose', 'ok', 'ready', 'late', 'cant', 'thanks'];
 const POST_OPEN_MAX_ = 3;
 function postsSheet_() { return sheet_(SH_POSTS, POST_HEADER_); }
-function postRt_(k) { return k === 'lvs' || k === 'lcoop'; }
+function postRt_(k) { return ['lvs', 'lcoop', 'lboss', 'ltug'].indexOf(k) >= 0; }
 function postRead_(sh) {
   const v = sh.getDataRange().getValues(), out = [];
   const j = function (x, d) { try { return x ? JSON.parse(x) : d; } catch (e) { return d; } };
@@ -1271,7 +1273,7 @@ function postPublic_(x, schools, me) {
 function postCreate_(p) {
   const schools = loadSchools_(), me = duelSide_(p.key, schools);
   const kind = POST_KINDS_.indexOf(p.kind) >= 0 ? p.kind : 'run';
-  const dur = kind === 'run' || kind === 'lvs' ? ([60, 120, 180].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 60) : kind === 'bak' || kind === 'lcoop' ? 180 : 0;
+  const dur = kind === 'lboss' ? ([120, 180, 300].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 180) : kind === 'run' || kind === 'lvs' || kind === 'ltug' ? ([60, 120, 180].indexOf(Number(p.dur)) >= 0 ? Number(p.dur) : 60) : kind === 'bak' || kind === 'lcoop' ? 180 : 0;
   const per = kind === 'bak' || kind === 'lcoop' ? ([30, 50, 100].indexOf(Number(p.per)) >= 0 ? Number(p.per) : 50) : 0;
   const rv = kind === 'lvs' ? (['live', 'i10', 'i20', 'end'].indexOf(p.rv) >= 0 ? p.rv : 'live') : '';
   const days = [3, 5, 7, 14].indexOf(Number(p.days)) >= 0 ? Number(p.days) : 7;
@@ -1298,7 +1300,7 @@ function postList_(p) {
   const old = Utilities.formatDate(new Date(Date.now() - 14 * 86400000), TZ_, 'yyyy-MM-dd');
   const mine = all.filter(function (x) { return (x.host === me || x.guest === me) && x.status !== 'closed' && (x.deadline >= old || (x.promise && x.promise.slice(0, 10) >= old)); })
     .sort(function (a, b) { return b.created - a.created; }).slice(0, 30).map(function (x) { return postPublic_(x, schools, me); });
-  return { me: me, today: today, hour: Number(Utilities.formatDate(new Date(), TZ_, 'H')), open: open, mine: mine, chan: fbChan_(me) };
+  return { v: COLLECTOR_VERSION, me: me, today: today, hour: Number(Utilities.formatDate(new Date(), TZ_, 'H')), open: open, mine: mine, chan: fbChan_(me) };
 }
 function postTake_(p) {
   const schools = loadSchools_(), me = duelSide_(p.key, schools);
@@ -1373,7 +1375,7 @@ function lmForPost_(p) {
     let st = x.lm ? lmGet_(x.lm) : null;
     if (!st) {
       let code = ''; for (let t = 0; t < 30 && (!code || lmGet_(code)); t++) { code = ''; for (let i = 0; i < 6; i++) code += DUEL_CH_.charAt(Math.floor(Math.random() * DUEL_CH_.length)); }
-      st = { code: code, kind: x.kind === 'lcoop' ? 'coop' : 'vs', dur: x.kind === 'lcoop' ? 180 : x.dur, per: x.kind === 'lcoop' ? x.per : 0, rv: x.kind === 'lcoop' ? 'live' : (x.rv || 'live'),
+      st = { code: code, kind: { lcoop: 'coop', lboss: 'boss', ltug: 'tug' }[x.kind] || 'vs', dur: x.kind === 'lcoop' ? 180 : x.dur, per: x.kind === 'lcoop' ? x.per : x.kind === 'lboss' ? 100 : 0, rv: x.kind !== 'lvs' ? 'live' : (x.rv || 'live'),
         host: x.host, guest: x.guest, start: 0, id: '', h: {}, g: {}, round: 0, made: Date.now(), post: x.id };
       lmFbNew_(st); lmUid_(st, me, p);
       lmPut_(st); lmFbSync_(st); x.lm = code; postWrite_(sh, x);

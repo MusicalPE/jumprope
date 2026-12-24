@@ -908,8 +908,8 @@ window.JRQR = {
 /* ---- 도전장 게시판 공용 (학생 첫 화면 · 관리자 메뉴 둘 다 씀) ---- */
 const PB_SAYS = ['누구든 환영해요!', '같은 학년이면 더 좋아요', '처음 해 봐요, 같이 해 봐요', '작은 클럽예요, 살살 부탁해요', '지난번엔 아쉬웠어요, 다시 한 번!'];
 const PB_HOURS = [9, 10, 11, 13, 14], PB_DOW = ['', '월', '화', '수', '목', '금'];
-const PB_KIND = function(p){ return p.kind === 'lvs' ? '실시간 대결 · ' + (p.dur / 60) + '분 한 판' : p.kind === 'lcoop' ? '두 클럽 함께 박 깨기 · 1인당 ' + p.per + '회' : p.kind === 'bak' ? '박 터트리기 · 1인당 ' + p.per + '회' : p.kind === 'day' ? '하루 동안 카메라로 뛴 횟수' : (p.dur / 60) + '분 한 판'; };
-const PB_RT = function(k){ return k === 'lvs' || k === 'lcoop'; };
+const PB_KIND = function(p){ return p.kind === 'lvs' ? '실시간 대결 · ' + (p.dur / 60) + '분 한 판' : p.kind === 'lcoop' ? '두 클럽 함께 박 깨기 · 1인당 ' + p.per + '회' : p.kind === 'lboss' ? '두 클럽 함께 보스 잡기 · ' + (p.dur / 60) + '분' : p.kind === 'ltug' ? '클럽 대항 줄다리기 · 3판 2승' : p.kind === 'bak' ? '박 터트리기 · 1인당 ' + p.per + '회' : p.kind === 'day' ? '하루 동안 카메라로 뛴 횟수' : (p.dur / 60) + '분 한 판'; };
+const PB_RT = function(k){ return ['lvs', 'lcoop', 'lboss', 'ltug'].indexOf(k) >= 0; }, PB_CO = function(k){ return k === 'lcoop' || k === 'lboss'; };   // CO: 겨루지 않고 두 클럽이 한편
 function pbSlotTxt(s){ if (!s) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})\|(\d+)$/.exec(s); if (!m) return s; const dow = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T12:00:00+09:00').getUTCDay(); const h = +m[4]; return Number(m[2]) + '/' + Number(m[3]) + '(' + '일월화수목금토'[dow] + ') ' + (h > 12 ? h - 12 : h) + '시'; }
 // 두 가능 시간(요일-시)이 겹치는 실제 날짜·시각 (오늘 지금 이후 ~ 마지막 날)
 function pbOverlap(a, b, today, hour, last){
@@ -936,7 +936,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1__vTZLMSWahHYGn47N
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.16.0', requiredShell: 1, latestShell: 13, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.17.0', requiredShell: 1, latestShell: 13, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -1737,9 +1737,9 @@ document.addEventListener('DOMContentLoaded', function(){
             <svg viewBox="0 0 120 64" width="96" height="52" aria-hidden="true"><rect x="22" y="6" width="76" height="52" rx="8" fill="#2a3140"/><rect x="27" y="11" width="66" height="42" rx="4" fill="#3a4253"/><line x1="60" y1="13" x2="60" y2="51" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 3"/><circle cx="44" cy="24" r="5" fill="#FF8A7D"/><rect x="39" y="31" width="10" height="14" rx="4" fill="#FF8A7D"/><circle cx="76" cy="24" r="5" fill="#5CCFC1"/><rect x="71" y="31" width="10" height="14" rx="4" fill="#5CCFC1"/></svg>
             <b>한 대로 둘이</b><small>기기 1대 · 화면 왼쪽·오른쪽</small>
           </button>
-          <button type="button" id="duelBtn" class="pick" data-tip="나와 친구가 각자 자기 기기(휴대폰·태블릿)로 카메라 판정기를 켜고 겨뤄요. 한 사람이 방을 만들면 방 번호 4자리가 생기고, 친구는 그 번호로 들어와요. 1대1·2대2·다 같이 중에서 골라요.">
+          <button type="button" id="duelBtn" class="pick" data-tip="나와 친구가 각자 자기 기기(휴대폰·태블릿)로 카메라 판정기를 켜고 겨뤄요. 한 사람이 방을 만들면 방 번호 4자리가 생기고, 친구는 그 번호로 들어와요. 1대1·개인전(3~4명)·2대2·다 같이 중에서 골라요.">
             <svg viewBox="0 0 120 64" width="96" height="52" aria-hidden="true"><rect x="12" y="6" width="32" height="52" rx="6" fill="#2a3140"/><rect x="16" y="12" width="24" height="38" rx="3" fill="#FF8A7D"/><circle cx="28" cy="25" r="4" fill="#fff"/><rect x="24" y="31" width="8" height="11" rx="3" fill="#fff"/><text x="60" y="38" text-anchor="middle" font-size="13" font-weight="900" fill="#7A8190">VS</text><rect x="76" y="6" width="32" height="52" rx="6" fill="#2a3140"/><rect x="80" y="12" width="24" height="38" rx="3" fill="#5CCFC1"/><circle cx="92" cy="25" r="4" fill="#fff"/><rect x="88" y="31" width="8" height="11" rx="3" fill="#fff"/></svg>
-            <b>각자 기기로 대결<span class="new">새로</span></b><small>기기 2~4대 · 방 번호로 1대1·2대2</small>
+            <b>각자 기기로 대결<span class="new">새로</span></b><small>기기 2~4대 · 방 번호로 1대1·개인전·2대2</small>
           </button>
         </div>
         <p id="bleHint" class="hint form-hint" style="display:none; margin:8px 0 0;">JUMPITNOW 줄넘기가 있으면 <b>스마트 줄넘기로 뛰기</b>를 눌러 블루투스로 연결해요. 뛴 횟수가 줄넘기에서 바로 들어오고, 선생님이 확인하면 기록에 반영돼요. (안드로이드·크롬북·PC 크롬에서 돼요)</p>
@@ -2286,7 +2286,7 @@ document.addEventListener('DOMContentLoaded', function(){
       <h2>점프 Live (Lite) <span style="font-size:13px;font-weight:600;font-family:'Pretendard',sans-serif;color:var(--coral-dark);">클럽 시트만으로</span></h2>
       <p class="hint">바깥 서버 없이 이 클럽 시트만으로 수업 방을 열어요. 학생은 1인 1기기로 카메라 판정기에서 뛰고, 큰 화면에는 <b>끝나고 한 번에</b>(또는 10·15·20·30초마다 잠깐씩, 또는 바로바로) 공개돼요. 끝나면 결과가 <b>승인된 카메라 기록</b>으로 들어가요.</p>
       <p class="hint">학생 화면의 숫자는 몇 초씩 늦게 모일 수 있어서, 끝난 뒤 결과를 모두 모아 한꺼번에 보여 줘요. 껍데기 <b>6판</b>부터 쓸 수 있어요.</p>
-      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 같은 시각에 시작해 실시간 대결이나 두 클럽 함께 박 깨기를 할 수 있어요 (전국 현황판 참여가 켜져 있어야 해요).</p>
+      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 같은 시각에 시작해 실시간 대결·줄다리기나 함께 박 깨기·보스 잡기를 할 수 있어요 (전국 현황판 참여가 켜져 있어야 해요).</p>
       <button type="button" id="openLiteBtn">점프 Live (Lite) 열기 →</button>
       <p id="liteMsg" class="hint"></p>
     </div>
@@ -2294,7 +2294,7 @@ document.addEventListener('DOMContentLoaded', function(){
       <h2>점프 Live (Pro) <span style="font-size:13px;font-weight:600;font-family:'Pretendard',sans-serif;color:var(--coral-dark);">내 파이어베이스로 실시간</span></h2>
       <p class="hint">아이들 횟수가 큰 화면에 <b>바로바로</b> 보이고, 릴레이처럼 실시간이 필요한 놀이까지 모두 쓸 수 있어요. 끝나면 Lite처럼 결과가 <b>승인된 카메라 기록</b>으로 들어가요.</p>
       <p class="hint">선생님 구글 계정에 무료 파이어베이스를 하나 만들어 연결해요. 처음 한 번 15~20분쯤 걸리고, 순서대로 안내해 드려요. 파이어베이스에는 학생 이름 없이 학년·반·번호와 횟수만 잠깐 올라가고, 방을 닫으면 지워져요.</p>
-      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 실시간 대결이나 두 클럽 함께 박 깨기를 할 수 있어요. 상대 클럽이 Lite를 써도 돼요 (전국 현황판 참여가 켜져 있어야 해요).</p>
+      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 실시간 대결·줄다리기나 함께 박 깨기·보스 잡기를 할 수 있어요. 상대 클럽이 Lite를 써도 돼요 (전국 현황판 참여가 켜져 있어야 해요).</p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><button type="button" id="openProBtn">Pro 연결하기 →</button><button type="button" class="btn-outline" id="proSetBtn" style="display:none">선생님 추가 · 연결 정보</button></div>
       <p id="proMsg" class="hint"></p>
     </div>
@@ -2302,7 +2302,7 @@ document.addEventListener('DOMContentLoaded', function(){
       <h2>점프 라이브 (한 반이 함께 뛰기)</h2>
       <p class="hint">학생이 1인 1기기로 카메라 판정기에서 뛰면, 선생님 화면에 반 학생들이 바둑판으로 모여 <b>지금 몇 개째인지</b> 실시간으로 보여요. 명단은 이 프로그램에서 가져오고, 끝나면 결과가 <b>승인된 카메라 기록</b>으로 바로 들어가요.</p>
       <p class="hint">선생님 화면은 TV·칠판에 띄우고, 학생은 화면의 QR을 찍어 들어와 자기 번호를 누르면 돼요. 처음 한 번은 구글 계정 로그인이 필요해요.</p>
-      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 실시간 대결이나 두 클럽 함께 박 깨기를 할 수 있어요. 상대 클럽이 Lite를 써도 돼요 (전국 현황판 참여가 켜져 있어야 해요).</p>
+      <p class="hint"><b>클럽과 함께 (실시간)</b> · 방을 연 뒤 위쪽 <b>클럽과 함께</b>를 누르면 다른 클럽과 실시간 대결·줄다리기나 함께 박 깨기·보스 잡기를 할 수 있어요. 상대 클럽이 Lite를 써도 돼요 (전국 현황판 참여가 켜져 있어야 해요).</p>
       <button type="button" id="openLiveBtn">점프 라이브 열기 →</button>
       <p id="liveMsg" class="hint"></p>
     </div>
@@ -2848,7 +2848,7 @@ NAT.load().then(function(){
     const dday = function(d){ const n = Math.round((new Date(d + 'T12:00:00+09:00') - new Date(today + 'T12:00:00+09:00')) / 86400000); return n <= 0 ? '오늘!' : 'D-' + n; };
     box.innerHTML = j.result.list.slice(0, 2).map(function(x){
       const k = esc(PB_KIND(x));
-      if (x.t === 'promise') return '<div class="duel-ban"><div class="ic">⚔</div><div><b>' + esc(x.other) + '와(과) ' + (x.kind === 'lcoop' ? '함께 박 깨기가' : '실시간 대결이') + ' 잡혔어요!</b><small>' + k + (x.kind === 'lcoop' ? ' · 두 클럽이 힘을 모아요' : ' · 1인당 평균으로 겨뤄요') + ' · 미리 연습해 봐요</small></div><div class="dd">' + dday(x.when.slice(0, 10)) + '<small>' + esc(pbSlotTxt(x.when)) + '</small></div></div>';
+      if (x.t === 'promise') return '<div class="duel-ban"><div class="ic">⚔</div><div><b>' + esc(x.other) + '와(과) ' + (x.kind === 'lcoop' ? '함께 박 깨기가' : x.kind === 'lboss' ? '함께 보스 잡기가' : x.kind === 'ltug' ? '줄다리기가' : '실시간 대결이') + ' 잡혔어요!</b><small>' + k + (PB_CO(x.kind) ? ' · 두 클럽이 힘을 모아요' : ' · 1인당 평균으로 겨뤄요') + ' · 미리 연습해 봐요</small></div><div class="dd">' + dday(x.when.slice(0, 10)) + '<small>' + esc(pbSlotTxt(x.when)) + '</small></div></div>';
       if (x.t === 'playing') return '<div class="duel-ban"><div class="ic">⚔</div><div><b>' + esc(x.other) + '와(과) 대결 중이에요!</b><small>' + k + ' · ' + Number(x.deadline.slice(5, 7)) + '/' + Number(x.deadline.slice(8, 10)) + '까지</small></div><div class="dd">' + dday(x.deadline) + '<small>마감</small></div></div>';
       if (x.t === 'arranging') return '<div class="duel-ban w"><div class="ic">📮</div><div><b>' + esc(x.other) + '가(이) 도전장을 받았어요!</b><small>' + k + ' · 선생님들이 함께 뛸 시간을 맞추는 중</small></div><div class="dd">곧 정해져요</div></div>';
       return '<div class="duel-ban w"><div class="ic">📮</div><div><b>우리 클럽 도전장이 올라가 있어요</b><small>' + k + ' · 함께 뛸 클럽을 기다리는 중</small></div><div class="dd">기다리는 중</div></div>';
@@ -3927,6 +3927,8 @@ function nyMark(){ return rpc('setExtraSettings', [token, { ny: new Date().getFu
   }
   function render(){
     if (!data) return;
+    // 수집기 25판부터: 함께 보스 잡기 · 클럽 대항 줄다리기 (그 전 판이면 고를 수 없게 아예 안 보임)
+    if (data.v >= 25 && !$p('pbKind').querySelector('[value="lboss:180"]')) $p('pbKind').querySelector('optgroup').insertAdjacentHTML('beforeend', '<option value="lboss:180">두 클럽 함께 보스 잡기 · 3분</option><option value="lboss:300">두 클럽 함께 보스 잡기 · 5분</option><option value="ltug:60">클럽 대항 줄다리기 · 3판 2승</option>');
     $p('pbNOpen').textContent = data.open.length;
     $p('pbOpen').innerHTML = data.open.length ? data.open.map(openCard).join('') : '<p class="hint">아직 열린 도전장이 없어요. <b>도전장 올리기</b>에서 먼저 올려 보세요!</p>';
     $p('pbMine').innerHTML = data.mine.length ? data.mine.map(mineCard).join('') : '<p class="hint">아직 우리 클럽이 올리거나 받은 도전장이 없어요.</p>';
@@ -3963,7 +3965,7 @@ function nyMark(){ return rpc('setExtraSettings', [token, { ny: new Date().getFu
     const v = $p('pbKind').value, k = v.split(':')[0], n = Number(v.split(':')[1]) || 0;
     if (PB_RT(k) && !mySlots.length) { $p('pbPostMsg').textContent = '실시간 종목은 뛸 수 있는 시간을 하나 이상 골라 주세요.'; return; }
     const b = this; b.disabled = true; $p('pbPostMsg').textContent = '올리는 중…';
-    ctx().then(function(){ return NAT.post('postCreate', { key: NAT.cfg.key, kind: k, dur: k === 'run' || k === 'lvs' ? n : 0, per: k === 'bak' || k === 'lcoop' ? n : 0, rv: $p('pbRv').value, grade: $p('pbGrade').value, players: Number($p('pbPlayers').value), days: Number($p('pbDays').value), slots: mySlots, say: say }); })
+    ctx().then(function(){ return NAT.post('postCreate', { key: NAT.cfg.key, kind: k, dur: k === 'run' || k === 'lvs' || k === 'lboss' || k === 'ltug' ? n : 0, per: k === 'bak' || k === 'lcoop' ? n : 0, rv: $p('pbRv').value, grade: $p('pbGrade').value, players: Number($p('pbPlayers').value), days: Number($p('pbDays').value), slots: mySlots, say: say }); })
       .then(function(){ $p('pbPostMsg').textContent = '✓ 올렸어요! 다른 클럽이 받으면 우리 클럽 약속에 알림이 떠요.'; return load(); }).then(function(){ setTab('mine'); })
       .catch(function(e){ $p('pbPostMsg').textContent = e.message === 'off' ? '전국 현황판 참여를 먼저 켜 주세요.' : e.message; }).then(function(){ b.disabled = false; });
   });
