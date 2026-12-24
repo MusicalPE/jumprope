@@ -11,6 +11,8 @@ def check(l,c,x=''):
     if not c: bad.append(l)
 def rt(u,b): return json.loads(urllib.request.urlopen(urllib.request.Request('http://localhost:8892/'+u,data=json.dumps(b).encode())).read())
 calls=[]
+def ex(fn,*a): return json.loads(urllib.request.urlopen(urllib.request.Request('http://localhost:8890/exec',data=json.dumps({'fn':fn,'args':list(a)}).encode())).read())['result']
+if len([x for x in ex('getAllStudentsPublic') if str(x['grade'])=='5'])<2: ex('addStudentsBulk',ex('verifyAdminPassword','1234')['token'],[{'grade':'5','cls':'2','number':'8','name':'한바다'}])   # 줄다리기는 두 팀이 있어야 해서
 def route(r):
     u=r.request.url
     if u.startswith(SH):
@@ -95,7 +97,24 @@ with sync_playwright() as p:
     send('devaaaa0001',ids[0],37,'stop',ctl['id'])
     m.wait_for_timeout(9000); sv=[x for x in calls if x['fn']=='addLiveRecordsAdmin']
     check('끝나면 학교 시트에 승인 기록으로 저장',len(sv)==1 and sv[0]['args'][2][0]['count']==37 and '시트에 1명' in m.inner_text('#resModal'),str(sv)+m.inner_text('#resModal')[:200])
-    m.evaluate("document.getElementById('resModal').classList.remove('on')"); m.reload(); m.wait_for_timeout(1200)
+    # 3-2. 새 놀이(1.9.0)도 진짜 신호로 움직이고 기록이 똑같이 저장되는지
+    m.evaluate("document.getElementById('resModal').classList.remove('on')")
+    def stop(n):
+        m.click('#plEnd'); m.wait_for_timeout(600)
+        if rt('dump',{'db':PRO})['rooms'][room]['control']['ph']=='go' and not m.is_disabled('#plEnd'): m.click('#plEnd')
+    def saved(): return [x for x in calls if x['fn']=='addLiveRecordsAdmin']
+    m.evaluate("document.getElementById('btnBoss').click()"); m.wait_for_selector('#play .pl-pet'); m.wait_for_timeout(400)
+    check('보스 잡기: 들어온 학생만 동물로 나옴',m.locator('#play .pl-pet').count()==1,m.locator('#play .pl-pet').count())
+    m.click('#plGo'); m.wait_for_timeout(5700); ct=rt('dump',{'db':PRO})['rooms'][room]['control']; send('devaaaa0001',ids[0],4,'jump',ct['id']); m.wait_for_timeout(700)
+    check('보스 잡기: 체력 = 1명×10, 뛴 만큼 줄어듦',m.inner_text('#play .pl-hp .v')=='6 / 10',m.inner_text('#play .pl-hp .v')); send('devaaaa0001',ids[0],24,'jump',ct['id']); m.wait_for_timeout(2600); stop(0); send('devaaaa0001',ids[0],31,'stop',ct['id']); m.wait_for_timeout(9500); sv=saved()
+    check('보스 잡기: 마지막 숫자까지 넣어 2마리 · 시트에 저장',len(sv)==2 and sv[1]['args'][2][0]['count']==31 and '보스 2마리' in m.inner_text('#plMsg') and '시트에 1명' in m.inner_text('#resModal'),str(sv[1:])+m.inner_text('#plMsg'))
+    m.evaluate("document.getElementById('resModal').classList.remove('on')"); send('devaaaa0002',ids[1],0,'ready'); m.wait_for_timeout(500); m.evaluate("document.getElementById('btnTug').click()"); m.wait_for_timeout(600)
+    n0=len(sv)
+    for k in (1,2):
+        m.click('#plGo'); m.wait_for_timeout(5700); ct=rt('dump',{'db':PRO})['rooms'][room]['control']; send('devaaaa0002',ids[1],3,'jump',ct['id']); send('devaaaa0001',ids[0],14+k,'jump',ct['id']); m.wait_for_timeout(1500); send('devaaaa0001',ids[0],14+k,'stop',ct['id']); send('devaaaa0002',ids[1],3,'stop',ct['id']); m.wait_for_timeout(4000)
+    m.wait_for_timeout(5000); sv=saved()[n0:]; check('줄다리기: 10회 앞서면 판이 끝나고, 판마다 두 명씩 저장',len(sv)==2 and all(len(x['args'][2])==2 for x in sv) and '우승' in m.inner_text('#plMsg'),str(sv)+m.inner_text('#plMsg'))
+    t=m.inner_text('#resModal'); check('줄다리기: 결과 창은 두 판 합계',"줄다리기 2판 합계" in t and '31' in t and '판마다' in t,t[:300]); shot(m,'tug_result')
+    n1=len(saved()); m.evaluate("document.getElementById('resModal').classList.remove('on')"); m.reload(); m.wait_for_timeout(1200)
     if m.is_visible('#btnIn'): m.click('#btnIn')
     m.wait_for_timeout(1200); check('새로고침해도 방이 이어짐',m.is_visible('#vLive')); m.click('#btnClose'); m.wait_for_timeout(1200)
     check('방을 닫으면 서버에서 지워짐',not (rt('dump',{'db':PRO}) or {}).get('rooms'),rt('dump',{'db':PRO}))
