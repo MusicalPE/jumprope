@@ -25,7 +25,7 @@ with sync_playwright() as p:
         m.click('#plLv [data-l="0.7"]'); G('P.force(1)'); m.click('#plGo'); m.wait_for_timeout(5600+5000)
         check(kind+': 첫 번째가 나타남', G('G.show')>=0 and G('G.L.length')==(5 if kind=='boss' else 4))
         check(kind+': 드문 것은 맨 끝에만', G('G.L.map(x=>x.rare)')==[False]*(4 if kind=='boss' else 3)+[True])
-        check(kind+': 목표가 인원에 맞춤 (첫 번째 = 인원×몫×0.7)', G('G.L[0].full')==round(G('P.G&&document.querySelectorAll("#play .pl-pet").length')*(10 if kind=='boss' else 15)*.7/10)*10, G('G.L[0].full'))
+        check(kind+': 목표가 인원에 맞춤 (첫 번째 = 인원×몫×0.7)', G('G.L[0].full')==round(G('P.G&&document.querySelectorAll("#play .pl-pet").length')*(20 if kind=='boss' else 30)*.7/10)*10, G('G.L[0].full'))
         m.screenshot(path=S+kind+'_run.png')
         m.wait_for_function("PLAYT.m.peek().G.i>=2",timeout=170000); m.wait_for_timeout(1500); m.screenshot(path=S+kind+'_mid.png')
         rest=G('G.phase')

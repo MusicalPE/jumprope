@@ -106,8 +106,8 @@ with sync_playwright() as p:
     m.evaluate("document.getElementById('btnBoss').click()"); m.wait_for_selector('#play .pl-pet'); m.wait_for_timeout(400)
     check('보스 잡기: 들어온 학생만 동물로 나옴',m.locator('#play .pl-pet').count()==1,m.locator('#play .pl-pet').count())
     m.click('#plGo'); m.wait_for_timeout(5700); ct=rt('dump',{'db':PRO})['rooms'][room]['control']; send('devaaaa0001',ids[0],4,'jump',ct['id']); m.wait_for_timeout(700)
-    check('보스 잡기: 체력 = 1명×10, 뛴 만큼 줄어듦',m.inner_text('#play .pl-hp .v')=='6 / 10',m.inner_text('#play .pl-hp .v')); send('devaaaa0001',ids[0],24,'jump',ct['id']); m.wait_for_timeout(2600); stop(0); send('devaaaa0001',ids[0],31,'stop',ct['id']); m.wait_for_timeout(9500); sv=saved()
-    check('보스 잡기: 마지막 숫자까지 넣어 2마리 · 시트에 저장',len(sv)==2 and sv[1]['args'][2][0]['count']==31 and '보스 2마리' in m.inner_text('#plMsg') and '시트에 1명' in m.inner_text('#resModal'),str(sv[1:])+m.inner_text('#plMsg'))
+    check('보스 잡기: 체력 = 1명×20, 뛴 만큼 줄어듦',m.inner_text('#play .pl-hp .v')=='16 / 20',m.inner_text('#play .pl-hp .v')); send('devaaaa0001',ids[0],64,'jump',ct['id']); m.wait_for_timeout(2600); stop(0); send('devaaaa0001',ids[0],71,'stop',ct['id']); m.wait_for_timeout(9500); sv=saved()
+    check('보스 잡기: 마지막 숫자까지 넣어 2마리 · 시트에 저장',len(sv)==2 and sv[1]['args'][2][0]['count']==71 and '보스 2마리' in m.inner_text('#plMsg') and '시트에 1명' in m.inner_text('#resModal'),str(sv[1:])+m.inner_text('#plMsg'))
     m.evaluate("document.getElementById('resModal').classList.remove('on')"); send('devaaaa0002',ids[1],0,'ready'); m.wait_for_timeout(500); m.evaluate("document.getElementById('btnTug').click()"); m.wait_for_timeout(600)
     n0=len(sv)
     for k in (1,2):
