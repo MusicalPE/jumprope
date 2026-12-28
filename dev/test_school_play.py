@@ -29,7 +29,7 @@ r=col('lmOpen',key=KEY['A'],kind='tug',dur=60,rv='end')['result']; check('수집
 r=col('lmOpen',key=KEY['A'],kind='vs',dur=120,rv='i10')['result']; check('수집기: 실시간 대결은 그대로',(r['kind'],r['dur'],r['rv'])==('vs',120,'i10'),r)
 r=col('lmOpen',key=KEY['A'],kind='coop',per=100)['result']; check('수집기: 함께 박 깨기는 그대로',(r['kind'],r['dur'],r['per'])==('coop',180,100),r)
 p=col('postCreate',key=KEY['A'],kind='lboss',dur=300,players=20,days=7,slots=['%d-%d'%(d,h) for d in range(1,6) for h in (9,10,11,13,14)],grade='5학년')['result']; check('게시판: 보스 잡기 도전장',p['kind']=='lboss' and p['dur']==300,p)
-L=col('postList',key=KEY['B'])['result']; check('게시판: 판 번호를 알려 줌',L.get('v')==25,L.get('v'))
+L=col('postList',key=KEY['B'])['result']; check('게시판: 판 번호를 알려 줌',L.get('v')>= 25,L.get('v'))
 import datetime
 d=datetime.date.today()+datetime.timedelta(days=1)
 while d.weekday()>4: d+=datetime.timedelta(days=1)

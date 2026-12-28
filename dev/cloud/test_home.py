@@ -25,7 +25,7 @@ with sync_playwright() as p:
     check('예전 기기(시트판만 기억): 현황판 [우리 학교] → 시트판', 'macros%2Fs%2FOLD' in t.get_attribute('#homeLink','href'), t.get_attribute('#homeLink','href')[-40:])
     # 2. 점퍼스 3 공간을 열면 → 현황판·기록실의 우리 학교가 그 공간으로
     t.goto(APP); t.evaluate("localStorage.setItem('mock-google', JSON.stringify({uid:'t1',name:'김선생',email:'t@example.com'}))")
-    t.goto(APP); t.click('#jcG'); t.wait_for_selector('#jcNew'); t.click('#jcNew'); t.fill('#jcFind','햇살초등학교'); t.fill('#jcPw','sunny-2026!'); t.fill('#jcPw2','sunny-2026!'); t.click('#jcMk'); t.wait_for_selector('#jcRc',timeout=20000)
+    t.goto(APP); t.click('#jcG'); t.wait_for_selector('#jcNew'); t.click('#jcNew'); t.fill('#jcFind','햇살초등학교'); t.fill('#jcPw','sunny-2026!'); t.fill('#jcPw2','sunny-2026!'); t.check('#jcAg'); t.click('#jcMk'); t.wait_for_selector('#jcRc',timeout=20000)
     t.check('#jcOk'); t.click('#jcGo'); skipsetup(t); sid=re.search(r's=([a-z0-9]+)',t.url).group(1)
     for pg in ['board.html','hall.html']:
         t.goto(ROOT+'/jumprope/'+pg); t.wait_for_timeout(500); h=t.get_attribute('#homeLink','href')

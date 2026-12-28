@@ -546,6 +546,9 @@
   .nat-reg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 12px; }
   .nat-reg label { font-size: 0.88em; color: var(--muted, #6B7280); font-weight: 700; }
   .nat-reg .req { color: var(--coral); }
+    .nat-hide-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-height:320px;overflow:auto;}
+    .nat-hide-list label{display:flex;flex-direction:row;gap:8px;align-items:center;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer;color:var(--ink);}
+    .nat-hide-list input{width:auto;margin:0;flex:0 0 auto;}
   .nat-share { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 10px; font-size: 0.86em; color: var(--muted, #6B7280); }
   .nat-share > div { border-radius: 14px; padding: 14px 16px; border: 1px solid transparent; line-height: 1.55; }
   .nat-share > div b { display: flex; align-items: center; gap: 6px; font-size: 1.12em; margin-bottom: 4px; }
@@ -936,7 +939,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1ItPU6WU1-buXQ_Cb9y
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.17.0', requiredShell: 1, latestShell: 13, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.18.0', requiredShell: 1, latestShell: 14, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -1128,13 +1131,21 @@ function jeLogo(h, white, style){ const u = 'je' + (jeLogo.n = (jeLogo.n || 0) +
    학교 밖으로 나가는 것: 가린 이름(김*늘)·학년·날짜별 횟수·카메라 횟수·등록 학생 수 (반·번호·실명·비밀번호는 안 나감)
    수집기 주소는 national.json 의 "collector" (운영자가 Collector.gs 를 배포한 주소) */
 const NAT = {
-  collector: '', cfg: {}, _ready: null,
+  collector: '', cfg: {}, hide: [], _hid: {}, _ready: null,
+  /* 2.18.0 학생별 '보내지 않기': EXTRA_SETTINGS.natHide 에 학생 번호를 섞은 글자(hideId)만 둠. 껍데기 14판·수집기 26판도 같은 목록으로 걸러 냄 */
+  hideId: function(id){ return NAT.sha('jr-nathide|' + String(id).trim()).then(function(h){ return h.slice(0, 10); }); },
+  markHidden: function(students){   // 보낼 때마다 먼저 부름 → _hid = { 학생ID: 1 }, 수집기에 알릴 학생키 목록을 돌려줌
+    const on = {}; NAT.hide.forEach(function(h){ on[h] = 1; }); const hid = {};
+    if (!NAT.hide.length) { NAT._hid = hid; return Promise.resolve([]); }
+    return Promise.all((students || []).map(function(s){ const id = String(s.id).trim(); return NAT.hideId(id).then(function(h){ if (on[h]) hid[id] = 1; }); })).then(function(){
+      NAT._hid = hid; return Promise.all(Object.keys(hid).map(function(id){ return NAT.sha('jr-student|' + NAT.cfg.key + '|' + id).then(function(h){ return h.slice(0, 10); }); })); });
+  },
   load: function(){
     if (!this._ready) this._ready = Promise.all([
       fetch('national.json', { cache: 'no-store' }).then(function(r){ return r.json(); }).catch(function(){ return {}; }),
       // 관리자 화면(토큰 있음)은 비밀 키까지, 학생 화면은 키 없이 학교 공개 번호(pid)만 (껍데기 4판)
       (APP.q.token ? rpc('getExtraSettingsAdmin', [APP.q.token]).catch(function(){ return rpc('getExtraSettings'); }) : rpc('getExtraSettings')).catch(function(){ return {}; })
-    ]).then(function(r){ NAT.collector = (r[0] && r[0].collector) || ''; NAT.cfg = (r[1] && r[1].nat) || {}; return NAT; });
+    ]).then(function(r){ NAT.collector = (r[0] && r[0].collector) || ''; NAT.cfg = (r[1] && r[1].nat) || {}; NAT.hide = (r[1] && Array.isArray(r[1].natHide)) ? r[1].natHide : []; return NAT; });
     return this._ready;
   },
   active: function(){ return !!(this.collector && this.cfg.on && (this.cfg.key || this.cfg.pid)); },
@@ -1185,7 +1196,7 @@ const NAT = {
   buildDays: function(students, perStudent, fillFrom){
     const key = this.cfg.key, byId = {}, days = {};
     students.forEach(function(s){ byId[String(s.id).trim()] = s; });
-    const jobs = Object.keys(perStudent).filter(function(id){ return byId[id]; }).map(function(id){
+    const jobs = Object.keys(perStudent).filter(function(id){ return byId[id] && !NAT._hid[String(id).trim()]; }).map(function(id){
       return NAT.sha('jr-student|' + key + '|' + id).then(function(h){
         const s = byId[id], sk = h.slice(0, 10);
         Object.keys(perStudent[id]).forEach(function(d){
@@ -1203,7 +1214,7 @@ const NAT = {
   },
   meta: function(students, admin){
     const byGrade = {};
-    const kids = (students || []).filter(function(s){ return !jrIsT(s); });   // 등록 학생 수(1인당 평균·참여율)에는 선생님을 넣지 않음
+    const kids = (students || []).filter(function(s){ return !jrIsT(s) && !NAT._hid[String(s.id).trim()]; });   // 등록 학생 수(1인당 평균·참여율)에는 선생님과 보내지 않는 학생을 넣지 않음
     kids.forEach(function(s){ const g = String(s.grade || '').trim(); if (g) byGrade[g] = (byGrade[g] || 0) + 1; });
     const m = { key: this.cfg.key, name: this.cfg.showName ? (this.cfg.name || '') : '', showName: !!this.cfg.showName, schoolName: this.cfg.name || '', registered: kids.length, registeredByGrade: byGrade, app: APP.version };
     if (admin) { const ct = this.contact(); if (ct.teacher) { m.teacher = ct.teacher; m.contact = ct.contact || ''; } }
@@ -1245,7 +1256,7 @@ const NAT = {
           const id = idOf[[x.grade, x.cls, x.number, x.name].join('|')];
           if (id && per[id] && per[id][d]) per[id][d][1] += Number(x.count) || 0;
         });
-        return NAT.buildDays(students, per).then(function(days){
+        return NAT.markHidden(students).then(function(){ return NAT.buildDays(students, per); }).then(function(days){
           if (!days.length) return null;
           return NAT.post('report', Object.assign(NAT.meta(students), { days: days, camPartial: recent.length >= 30 }));
         });
@@ -1265,8 +1276,9 @@ const NAT = {
           const v = ((per[r.studentId] = per[r.studentId] || {})[r.date] = per[r.studentId][r.date] || [0, 0, 0]);
           v[0] += r.count; if (r.source === 'camera') v[1] += r.count; v[2] = Math.max(v[2], r.best || 0);   // 5판: 한 번에 최고 연속
         });
-        return NAT.buildDays(all.students || [], per, from).then(function(days){
-          return NAT.post('report', Object.assign(NAT.meta(all.students || [], true), { days: days })).then(function(res){
+        let hk = [];
+        return NAT.markHidden(all.students || []).then(function(k){ hk = k; return NAT.buildDays(all.students || [], per, from); }).then(function(days){
+          return NAT.post('report', Object.assign(NAT.meta(all.students || [], true), { hide: hk, days: days })).then(function(res){
             NAT._mark('sync'); NAT._mark('today');
             return { result: res, days: days };
           });
@@ -2162,6 +2174,15 @@ document.addEventListener('DOMContentLoaded', function(){
     <div class="card" id="natPreviewCard" style="display:none;">
       <h2>이번 달 우리 학교 (현황판에 보이는 모습)</h2>
       <div id="natPreview"></div>
+    </div>
+    <div class="card" id="natHideCard">
+      <h2>현황판에 보내지 않을 학생</h2>
+      <p class="hint" style="margin-top:0;">고른 학생은 전국 현황판에 보내지 않아요. 이미 올라간 기록도 현황판과 지난 달 기록실에서 지우고, 학교 합계와 등록 학생 수에서도 빼요. 우리 학교 안의 기록과 그래프는 그대로예요.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><select id="natHideCls" aria-label="학년·반" style="width:auto;"></select><span id="natHideCnt" class="hint" style="margin:0;"></span></div>
+      <div id="natHideList" class="nat-hide-list"></div>
+      <p id="natHideNow" class="hint"></p>
+      <div style="display:flex;justify-content:flex-end;"><button type="button" id="natHideSave" disabled>보내지 않기 저장</button></div>
+      <p id="natHideMsg" class="hint"></p>
     </div>
     </section>
 
@@ -4973,6 +4994,53 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
     .setExtraSettings(token, { nat: next });
   });
   NAT.refreshUI = fill;
+  // 학생별 보내지 않기 (2.18.0)
+  (function(){
+    const say = function(t){ $('natHideMsg').textContent = t; };
+    let list = [], pick = {}, saved = {}, other = [];   // pick·saved = { 학생ID: 1 } · other = 지금 명단에 없는 학생(졸업·전학)의 표시 — 그대로 둠
+    const where = function(s){ return jrIsT(s) ? '선생님' : s.grade + '학년 ' + s.cls + '반'; };
+    const nm = function(s){ return where(s) + (jrIsT(s) ? ' ' : ' ' + s.number + '번 ') + s.name; };
+    function draw(){
+      const cls = $('natHideCls').value, n = Object.keys(pick).length;
+      $('natHideList').innerHTML = list.filter(function(s){ return where(s) === cls; }).map(function(s){ return '<label><input type="checkbox" value="' + esc(s.id) + '"' + (pick[String(s.id).trim()] ? ' checked' : '') + '><span>' + esc((jrIsT(s) ? '' : s.number + '번 ') + s.name) + '</span></label>'; }).join('');
+      $('natHideCnt').textContent = n ? '보내지 않는 학생 ' + n + '명' : '모두 보내요';
+      $('natHideNow').textContent = n ? list.filter(function(s){ return pick[String(s.id).trim()]; }).map(nm).join(', ') : '';
+      $('natHideSave').disabled = JSON.stringify(Object.keys(pick).sort()) === JSON.stringify(Object.keys(saved).sort());
+    }
+    function setSaved(){
+      const on = {}; NAT.hide.forEach(function(h){ on[h] = 1; }); saved = {};
+      return Promise.all(list.map(function(s){ const id = String(s.id).trim(); return NAT.hideId(id).then(function(h){ if (on[h]) { saved[id] = 1; delete on[h]; } }); })).then(function(){ other = Object.keys(on); pick = Object.assign({}, saved); });
+    }
+    $('natHideCls').addEventListener('change', draw);
+    $('natHideList').addEventListener('change', function(e){ const id = String(e.target.value).trim(); if (e.target.checked) pick[id] = 1; else delete pick[id]; say(''); draw(); });
+    $('natHideSave').addEventListener('click', function(){
+      const add = Object.keys(pick).filter(function(k){ return !saved[k]; }), back = Object.keys(saved).filter(function(k){ return !pick[k]; }), ids = Object.keys(pick);
+      if (add.length && !confirm(add.length + '명을 전국 현황판에 보내지 않을까요?' + (NAT.active() ? ' 이미 올라간 기록도 현황판과 기록실에서 지워져요.' : ''))) return;
+      const b = $('natHideSave'); b.disabled = true; say('저장 중...');
+      Promise.all(ids.map(NAT.hideId)).then(function(hs){
+        const next = other.concat(hs);
+        return rpc('setExtraSettings', [token, { natHide: next.length ? next : null }]).then(function(r){ if (!r || !r.ok) throw new Error((r && r.message) || '저장 실패'); NAT.hide = next; saved = Object.assign({}, pick); });
+      }).then(function(){
+        if (!NAT.collector || !NAT.cfg.key || NAT.moved()) return say('저장했어요. 현황판에 참여하면 고른 학생은 빼고 보내요.');
+        say('저장했어요. 현황판에서 지우는 중...');
+        return NAT.markHidden(list).then(function(keys){ return NAT.post('hide', { key: NAT.cfg.key, hide: keys }); }).then(function(r){
+          return sync(true).then(function(){ say('저장했어요.' + (r.removed ? ' 현황판에 올라가 있던 기록 ' + r.removed + '건(학생·날짜별)을 지웠어요.' : '') + (back.length && NAT.active() ? ' 다시 보내는 학생은 이번 달과 지난 달 기록부터 올라가요.' : '')); });
+        }).catch(function(err){
+          // 수집기가 답하지 않으면: 이번 달·지난 달은 [지금 보내기]와 같은 방법으로 덮어써서 지움
+          return sync(true).then(function(){ say('저장했어요. 이제 보내지 않아요. 다만 현황판의 예전 기록을 모두 지웠는지 확인하지 못했어요 (' + (err.message || err) + '). 잠시 뒤 [다시 지우기]를 눌러 주세요.');
+            const a = document.createElement('button'); a.type = 'button'; a.className = 'btn-outline'; a.id = 'natHideRetry'; a.textContent = '다시 지우기'; a.style.marginLeft = '8px';
+            a.onclick = function(){ a.disabled = true; NAT.markHidden(list).then(function(keys){ return NAT.post('hide', { key: NAT.cfg.key, hide: keys }); }).then(function(r){ say('현황판에서 지웠어요. (' + r.removed + '건)'); }).catch(function(e){ a.disabled = false; alert(e.message || e); }); };
+            $('natHideMsg').appendChild(a); });
+        });
+      }).catch(function(err){ say('저장하지 못했어요: ' + (err.message || err)); }).then(draw);
+    });
+    Promise.all([NAT.load(), rpc('getAllStudentsPublic')]).then(function(r){
+      list = (r[1] || []).slice(); const seen = {}, opts = []; list.forEach(function(s){ const w = where(s); if (!seen[w]) { seen[w] = 1; opts.push(w); } });
+      if (!list.length) { $('natHideCls').style.display = 'none'; $('natHideCnt').textContent = '학생을 등록하면 여기서 고를 수 있어요.'; return; }
+      $('natHideCls').innerHTML = opts.map(function(w){ return '<option>' + esc(w) + '</option>'; }).join('');
+      return setSaved().then(draw);
+    }).catch(function(err){ say('학생 명단을 불러오지 못했어요: ' + (err.message || err)); });
+  })();
   NAT.load().then(function(){
     // 2.2.2 전에 참여한 학교: 지금 주소를 기록해 둠 (이후 복사본을 알아챌 수 있게)
     // 2.10.1: 예전에 "전주 전주초등학교"처럼 적은 이름을 규칙대로 (점퍼스 3 공간과 현황판에서 한 학교로 묶이게)
@@ -5426,6 +5494,7 @@ document.getElementById('saveApprovalBtn').addEventListener('click', function(){
   if (APP.shell.appUrl && /\/club\//.test(APP.shell.appUrl) !== APP.club) document.getElementById('shellNotice').innerHTML = (function(h){ const np = document.querySelector('.tab-pane[data-tab="national"] .card'); if (np) np.insertAdjacentHTML('afterbegin', h); return h; })('<div class="warn-box">' + (APP.club ? '이 시트에는 <b>학교용 껍데기</b>가 들어 있어요. 스포츠클럽·도장은 <b>클럽용 껍데기</b>를 붙여 넣고 새 버전으로 배포해 주세요. 그대로 두면 전국 현황판 기록이 학교 현황판으로 가요.' : '이 시트에는 <b>클럽용 껍데기</b>가 들어 있어요. 학교는 학교용 껍데기를 붙여 넣고 새 버전으로 배포해 주세요.') + '</div>');
   else if (APP.shell.shell >= APP.requiredShell && APP.shell.shell < 6) document.getElementById('shellNotice').innerHTML = '<div class="warn-box"' + (NAT.cfg && NAT.cfg.on && APP.shell.shell < 4 ? '' : ' style="background:var(--bg);"') + '>새 껍데기 <b>6판</b>이 나왔어요. <b>점프 Live (Lite)</b> — 바깥 서버 없이 학교 시트만으로 한 반이 함께 뛰고, 끝나고 한 번에 결과를 공개하는 수업 방을 열 수 있어요.' + (APP.shell.shell < 5 ? ' 5판부터는 스마트 줄넘기나 카메라 판정기로 뛰면 <b>한 번에 최고 연속</b>(걸리지 않고 이어 뛴 가장 많은 수)이 기록되고, 전국 현황판에도 올라가요.' : '') + (NAT.cfg && NAT.cfg.on && APP.shell.shell < 4 ? ' <b>전국 현황판에 참여 중이면 꼭 바꿔 주세요</b> — 4판부터는 전국 현황판 비밀 키를 학생 화면에 내보내지 않아요.' : '') + (APP.shell.shell < 3 ? ' 급수 인증도 3판부터 쓸 수 있어요.' : '') + (APP.shell.live ? ' 점프 라이브를 쓰는 학교는 <b>점프 라이브판 6판</b>으로 바꿔 주세요.' : '') + ' Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';
   });
+  if (APP.shell.shell === 13) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>14판</b>이 나왔어요. 전국 현황판에 <b>보내지 않기</b>로 고른 학생을 학교 시트에서부터 아예 빼고 보내요. (바꾸지 않아도 현황판 쪽에서 받지 않고 버려요)</div>';
   if (APP.shell.shell === 12) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>13판</b>이 나왔어요. <b>AI 응원 문구</b>를 만들 때 학생 이름을 보내지 않고, 반 전체를 응원하는 문구로 바뀌어요. 응원 문구를 쓰고 있다면 Shell(껍데기)를 다시 붙여넣고 "새 버전"으로 배포해 주세요.</div>';
   if (APP.shell.shell === 11) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>' + APP.latestShell + '판</b>이 나왔어요. 학생이 고른 <b>동물</b>을 학교 시트에 기억해서 다른 기기에서도 그대로 보이고, 점프 Live <b>줄넘기 레이싱</b>에서 내 동물이 달려요. 지금 판에서는 동물이 고른 기기에만 남아요. Shell(껍데기)를 다시 붙여넣고 "새 버전"으로 배포해 주세요.</div>';
   if (APP.shell.shell === 10) document.getElementById('shellNotice').innerHTML = '<div class="warn-box" style="background:var(--bg);">새 껍데기 <b>11판</b>이 나왔어요. 졸업·전학으로 명단에서 뺀 학생을 전국 현황판의 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꿔요. 지금 판에서도 쓸 수 있지만 진급이 한 명씩 느리게 바뀌어요. Shell(껍데기)를 다시 붙여 넣고 "새 버전"으로 배포하세요. 기록·학생·설정은 그대로예요.</div>';

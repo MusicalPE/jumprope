@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.8.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.9.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -43,12 +43,38 @@ style.textContent = '.jc-msg{padding:10px 12px;border-radius:10px;margin:10px 0;
 document.head.appendChild(style);
 
 function view(html) { const el = $('#app'); if (!el) return; el.innerHTML = html; window.scrollTo(0, 0); }
-function shell(title, sub, body) { return '<div class="boot-wrap"><div class="card"><div class="boot-hero"><h1>' + esc(title) + '</h1><p>' + esc(sub || '') + '</p></div>' + body + '</div><p class="hint" style="text-align:center">점퍼스 ' + CLOUD_VERSION + ' · 학생 정보는 모두 암호화해서 저장합니다</p></div>'; }
+const TERMS_DATE = '2026-12-28';   // 이용약관·개인정보 처리방침 시행일 (cloud/terms.html · cloud/privacy.html 과 같게)
+const docLink = (f, t) => '<a class="jc-' + f + '" href="' + esc(new URL('../' + f + '.html', import.meta.url).href) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">' + t + '</a>';
+const TERMS = docLink('terms', '이용약관'), PRIVACY = docLink('privacy', '개인정보 처리방침'), LEGAL = TERMS + ' · ' + PRIVACY;
+const AGREE = '<label class="jc-chk" style="margin:14px 0"><input type="checkbox" id="jcAg"><span>' + TERMS + '과 ' + PRIVACY + '을 확인했고 동의합니다</span></label>';
+function shell(title, sub, body) { return '<div class="boot-wrap"><div class="card"><div class="boot-hero"><h1>' + esc(title) + '</h1><p>' + esc(sub || '') + '</p></div>' + body + '</div><p class="hint" style="text-align:center">점퍼스 ' + CLOUD_VERSION + ' · 학생 정보는 모두 암호화해서 저장합니다<br>' + LEGAL + '</p></div>'; }
 function msg(sel, text, kind) { const el = typeof sel === 'string' ? $(sel) : sel; if (el) el.innerHTML = text ? '<div class="jc-msg jc-' + (kind || 'ok') + '">' + esc(text) + '</div>' : ''; }
 function busy(b, on) { if (!b) return; b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = '잠시만요…'; } else if (b.dataset.t) b.textContent = b.dataset.t; }
 
 // ================= 상태 =================
-const S = { user: null, mode: '', key: null, wtok: '', space: null, pub: null };
+const S = { user: null, mode: '', key: null, wtok: '', space: null, pub: null, gen: '' };
+// 공간 열쇠의 차례표(3.9.0): 새 QR을 만들 때마다 열쇠가 바뀌고, 표 문서 이름 앞에 'g…~' 가 붙음 → 예전 열쇠로 연 화면이 새 표를 덮어쓸 수 없음
+// (한 번도 바꾸지 않은 공간은 '' — 이름이 예전 그대로)
+const genOf = (id) => { const m = /^(g[a-z0-9]{6})~/.exec(id); return m ? m[1] : ''; };
+const bareOf = (id) => id.replace(/^g[a-z0-9]{6}~/, '');
+const inGen = (gen, n) => (gen ? gen + '~' + n : n);
+const QR_CHANGED = 'QR이 바뀌었어요. 선생님이 새로 띄운 QR을 다시 찍어 주세요.';
+const KEY_CHANGED = '새 QR을 만들면서 공간 열쇠가 바뀌었어요. 공간 비밀번호를 한 번만 다시 넣어 주세요. (주인 선생님이 비밀번호도 바꿨다면 새 비밀번호)';
+// 열쇠가 바뀐 것을 알게 된 기기: 예전 열쇠와 받아 둔 표를 지우고 다시 들어오는 화면으로
+async function keyChanged() {
+  await cacheDrop();
+  if (isTeacher()) {
+    await C.forgetKey(SID); S.key = null;
+    if (BRIDGE) throw new Error('공간 열쇠가 바뀌었어요. 점퍼스 화면에서 공간 비밀번호를 넣은 뒤 이 화면을 새로 고쳐 주세요.');
+    reopen(KEY_CHANGED); return never();
+  }
+  ls.del('jumpus:stu:' + SID); S.key = null;
+  if (BRIDGE) throw new Error(QR_CHANGED);
+  reopen(QR_CHANGED); return never();
+}
+// 화면을 통째로 새로 엶 (보이던 이름이 바로 사라지고, 열려 있던 화면의 남은 일도 멈춤). 까닭은 새 화면에서 보여 줌
+function reopen(why) { try { sessionStorage.setItem('jumpus:why:' + SID, why); } catch (e) {} location.reload(); }
+function takeWhy() { try { const k = 'jumpus:why:' + SID, w = sessionStorage.getItem(k) || ''; sessionStorage.removeItem(k); return w; } catch (e) { return ''; } }
 let userReady;                       // 로그인 상태를 처음 한 번 알게 되면 풀림
 fb.init();
 let firstUser; userReady = new Promise((ok) => { firstUser = ok; });
@@ -69,9 +95,11 @@ async function doOpen() {
     let space = null; try { space = await fb.get('spaces/' + SID); } catch (e) { space = null; }
     if (space) {
       S.space = space; S.mode = 'teacher'; S.wtok = space.wtok;
+      S.gen = space.gen || '';
       S.key = await C.recallKey(SID);
-      if (S.key) { try { await C.open(S.key, space.crypto.check, SID + '/check'); } catch (e) { S.key = null; await C.forgetKey(SID); } }
-      if (!S.key) return needUi(viewUnlock, '이 기기에서 공간을 먼저 열어 주세요.');
+      if (S.key) { try { await C.open(S.key, space.crypto.check, SID + '/check'); } catch (e) { return keyChanged(); } }
+      if (!S.key) return needUi(() => viewUnlock(takeWhy()), '이 기기에서 공간을 먼저 열어 주세요.');
+      if (!space.agree && space.owner === u.uid && !BRIDGE && !(APPV.q && APPV.q.page === 'space')) { viewAgree(); return never(); }
       return afterOpen();
     }
     if (!stuCred) return needUi(viewNotMember, '이 공간의 선생님이 아니에요.');
@@ -83,13 +111,18 @@ async function doOpen() {
     APPV.stuLink = BASE + '?s=' + SID + '#k=' + stuCred.k + '&w=' + stuCred.w;
     return afterOpen();
   }
-  return needUi(viewNeedQR, '선생님 QR을 찍고 들어온 뒤에 써 주세요.');
+  return needUi(() => viewNeedQR(takeWhy()), '선생님 QR을 찍고 들어온 뒤에 써 주세요.');
 }
 async function afterOpen() {
   S.pub = await fb.get('spaces/' + SID + '/meta/pub');
   if (!S.pub) throw new Error('이 공간을 찾을 수 없어요. 주소나 QR을 확인해 주세요.');
   if (!BRIDGE) try { localStorage.setItem('jr_home', BASE + '?s=' + SID); } catch (e) {}   // 전국 현황판·기록실의 [우리 학교]가 이 공간으로 돌아오게
   try { S.flags = await fb.get('spaces/' + SID + '/meta/flags'); } catch (e) { S.flags = null; }   // 운영자가 콘솔에서만 켜는 표시 (live: 전용 점프 라이브)
+  if (S.mode === 'student') {
+    S.gen = S.pub.gen || '';
+    if (S.pub.chk) { try { await C.open(S.key, S.pub.chk, SID + '/pubchk'); } catch (e) { return keyChanged(); } }   // 예전 QR의 열쇠
+  }
+  if (S.mode === 'teacher' && S.space.prev) await finishRotate();   // 새 QR을 만들다 끊긴 마무리가 남아 있으면 이어서
   if (S.mode === 'teacher') { const q = await C.open(S.key, S.space.qbox, SID + '/qbox'); APPV.stuLink = BASE + '?s=' + SID + '#k=' + q.k + '&w=' + S.space.wtok; }
   await bootShell();
   await loadBook(true);
@@ -172,8 +205,8 @@ let inboxIds = [];                   // 이번에 읽은 inbox 문서들 (선생
 let recBase = 0;                     // 학생 화면: 읽어 온 기록 줄 수 (이 뒤로 붙은 줄이 새 기록)
 let recSnap = [];                    // 학생 화면: 읽어 온 기록 줄의 [횟수, 상태] (판정기가 같은 날 줄에 더했을 때 늘어난 만큼만 올리려고)
 let loadedAt = 0;
-const seal = (name, text) => C.seal(S.key, { t: text }, SID + '/book/' + name);
-const unseal = async (name, box) => (await C.open(S.key, box, SID + '/book/' + name)).t;
+const seal = (name, text) => C.seal(S.key, { t: text }, SID + '/book/' + inGen(S.gen, name));
+const unseal = async (name, box) => (await C.open(S.key, box, SID + '/book/' + inGen(S.gen, name))).t;
 
 // ---- 읽기 수 아끼기 ----
 // 받아 온 문서(암호문 그대로)를 이 기기에 두고, 다음부터는 "그 뒤로 바뀐 문서"만 물어봄. 한 달에 한 번은 전부 다시 읽어 맞춤
@@ -188,7 +221,7 @@ const plainMemo = {};                // 문서 이름 → { iv, t } (같은 암�
 const sameBox = (a, b) => !!a && !!b && ((a.gone && b.gone) || (!!a.box && !!b.box && a.box.iv === b.box.iv));
 async function fetchBook() {
   if (!CB) CB = (await cacheGet()) || {};
-  if (!CB.docs) CB = { docs: {}, inbox: {}, curAt: '', curT: '', fullAt: 0 };
+  if (!CB.docs || (CB.gen || '') !== S.gen) CB = { gen: S.gen, docs: {}, inbox: {}, curAt: '', curT: '', fullAt: 0 };
   const full = !CB.fullAt || !CB.curAt || Date.now() - CB.fullAt > FULL_MS || Date.now() < CB.fullAt;
   let changed = full;
   const r = await fb.listSince(BOOK, 'at', full ? '' : CB.curAt);
@@ -203,8 +236,16 @@ async function fetchBook() {
     q.docs.forEach((x) => { if (!CB.inbox[x.id]) { CB.inbox[x.id] = x.data; changed = true; } });
     CB.curT = q.cursor;
   }
+  // 다른 열쇠로 잠긴 표가 보이면: 그 사이 새 QR이 만들어졌는지 확인
+  const other = Object.keys(CB.docs).filter((n) => CB.docs[n].box && genOf(n) !== S.gen);
+  if (other.length) {
+    const pub = await fb.get('spaces/' + SID + '/meta/pub');
+    if (pub && (pub.gen || '') !== S.gen) return keyChanged();
+    // 만들다 만 사본(한 시간 넘은 것)은 선생님 화면이 치움
+    if (isTeacher()) { const old = other.filter((n) => genOf(n) && Date.now() - (CB.docs[n].at || 0) > 3600e3); if (old.length) fb.batch(old.map((n) => ['set', BOOK + '/' + n, { gone: true, at: fb.NOW }])).catch(() => {}); }
+  }
   if (changed) cachePut();
-  return { docs: Object.keys(CB.docs).filter((n) => CB.docs[n].box).map((n) => ({ id: n, data: CB.docs[n] })), inbox: Object.keys(CB.inbox).map((id) => ({ id, data: CB.inbox[id] })) };
+  return { docs: Object.keys(CB.docs).filter((n) => CB.docs[n].box && genOf(n) === S.gen).map((n) => ({ id: bareOf(n), data: CB.docs[n] })), inbox: Object.keys(CB.inbox).map((id) => ({ id, data: CB.inbox[id] })) };
 }
 async function loadBook(first) {
   // 선생님만 읽는 설정은 5분에 한 번만 다시 읽음 (자주 안 바뀜)
@@ -218,6 +259,7 @@ async function loadBook(first) {
     const m = plainMemo[d.id]; if (m && m.iv === d.data.box.iv) { got[d.id] = m.t; return; }
     try { got[d.id] = await unseal(d.id, d.data.box); plainMemo[d.id] = { iv: d.data.box.iv, t: got[d.id] }; } catch (e) { console.warn('열 수 없는 문서', d.id); }
   }));
+  if (docs.length && !Object.keys(got).length) return keyChanged();   // 하나도 못 열면 빈 표로 여기지 않음 (빈 표로 덮어쓰지 않게)
   const sheets = {}; const recParts = [];
   Object.keys(got).sort().forEach((id) => {
     if (id === 'props') return;
@@ -247,7 +289,7 @@ async function loadBook(first) {
 function publicProps() {
   const o = {};
   Object.keys(props).forEach((k) => { if (LOCAL_PROP.test(k) || SECRET_PROPS.indexOf(k) >= 0) return; o[k] = props[k]; });
-  if (props.EXTRA_SETTINGS) { try { const x = JSON.parse(props.EXTRA_SETTINGS); if (x.nat && x.nat.key) { x.nat = Object.assign({}, x.nat, { pid: SH.natPid_(x.nat.key) }); delete x.nat.key; } o.EXTRA_SETTINGS = JSON.stringify(x); } catch (e) {} }
+  if (props.EXTRA_SETTINGS) { try { const x = JSON.parse(props.EXTRA_SETTINGS); delete x.natHide; if (x.nat && x.nat.key) { x.nat = Object.assign({}, x.nat, { pid: SH.natPid_(x.nat.key) }); delete x.nat.key; } o.EXTRA_SETTINGS = JSON.stringify(x); } catch (e) {} }
   return o;
 }
 function secretProps() { const o = {}; SECRET_PROPS.forEach((k) => { if (props[k] != null) o[k] = props[k]; }); return o; }
@@ -266,14 +308,15 @@ async function persist() {
   }
   want.props = JSON.stringify(publicProps());
   const ops = [];
-  for (const n of Object.keys(want)) if (want[n] !== synced[n]) ops.push(['set', BOOK + '/' + n, { box: await seal(n, want[n]), at: fb.NOW }]);
-  Object.keys(synced).forEach((n) => { if (!(n in want)) ops.push(['set', BOOK + '/' + n, { gone: true, at: fb.NOW }]); });   // 지우지 않고 '없어짐' 표시 — 바뀐 것만 묻는 다른 기기도 알 수 있게
+  for (const n of Object.keys(want)) if (want[n] !== synced[n]) ops.push(['set', BOOK + '/' + inGen(S.gen, n), { box: await seal(n, want[n]), at: fb.NOW }]);
+  Object.keys(synced).forEach((n) => { if (!(n in want)) ops.push(['set', BOOK + '/' + inGen(S.gen, n), { gone: true, at: fb.NOW }]); });   // 지우지 않고 '없어짐' 표시 — 바뀐 것만 묻는 다른 기기도 알 수 있게
   const pv = JSON.stringify(secretProps());
   if (pv !== syncedPriv && (pv !== '{}' || syncedPriv)) ops.push(['set', PRIV, { box: await C.seal(S.key, { t: pv }, SID + '/priv'), at: fb.NOW }]);
   const approval = props.APPROVAL_ON !== '0';
   if (S.pub && S.pub.approval !== approval) { ops.push(['set', 'spaces/' + SID + '/meta/pub', { approval }, true]); S.pub.approval = approval; }
   inboxIds.forEach((id) => ops.push(['del', INBOX + '/' + id]));
   if (!ops.length) return;
+  const cur = await fb.get('spaces/' + SID); if (cur && (cur.gen || '') !== S.gen) return keyChanged();   // 다른 화면에서 새 QR을 만들었으면 예전 열쇠로 쓰지 않음
   await fb.batch(ops);
   if (pv !== syncedPriv) privAt = 0;   // 방금 고친 설정은 다음에 바로 다시 읽음
   synced = want; syncedPriv = pv; inboxIds = [];
@@ -345,7 +388,7 @@ async function callNow(fn, args, retried) {
   catch (e) { if (!isTeacher()) await loadBook().catch(() => {}); throw e; }
   try { await persist(); }
   catch (e) {
-    await loadBook().catch(() => {});
+    await loadBook().catch(() => {});   // (새 QR이 만들어졌으면 여기서 QR 다시 찍기 화면으로 바뀜)
     if (!isTeacher() && String(e && e.code).includes('permission-denied')) {
       // 화면을 연 뒤에 선생님이 승인 절차를 켰을 수 있음 → 새로 읽은 설정으로 한 번 더 (승인 대기로 들어감)
       if (fn === 'addRecord' && !retried && props.APPROVAL_ON === '1') return callNow(fn, args, true);
@@ -393,7 +436,7 @@ async function adminLogin(nextPage) {
       try { localStorage.setItem('jumpropeCloud:' + SID, JSON.stringify({ token: r.token, ts: Date.now() })); } catch (e) {}
       location.replace(APPV.base + '&page=' + encodeURIComponent(nextPage || 'admin') + '&token=' + encodeURIComponent(r.token));
     } else if (box) {
-      box.innerHTML = '<p class="hint">관리자 메뉴는 선생님만 쓸 수 있어요. 선생님이라면 구글로 로그인해 주세요.</p><button type="button" id="jcG">선생님 구글 로그인</button>';
+      box.innerHTML = '<p class="hint">관리자 메뉴는 선생님만 쓸 수 있어요. 선생님이라면 구글로 로그인해 주세요.</p><button type="button" id="jcG">선생님 구글 로그인</button><p class="hint" style="text-align:center;margin-bottom:0">' + LEGAL + '</p>';
       $('#jcG').onclick = () => fb.signInGoogle().catch((e) => { box.insertAdjacentHTML('beforeend', '<div class="jc-msg jc-err">' + esc(fb.errText(e)) + '</div>'); });
     }
   } catch (e) { if (box) box.textContent = fb.errText(e); }
@@ -443,6 +486,20 @@ async function gateHash(pass) { const h = new Uint8Array(await crypto.subtle.dig
 // 학교 이름 규칙(schoolname.js — 전국 현황판과 함께 씀)
 function schoolRule() { return window.JRSchool ? Promise.resolve(window.JRSchool) : new Promise((ok, no) => { const t = document.createElement('script'); t.src = new URL('../../schoolname.js', import.meta.url).href; t.onload = () => ok(window.JRSchool); t.onerror = () => no(new Error('학교 이름 규칙을 불러오지 못했어요.')); document.head.appendChild(t); }); }
 const loadSchools = async () => { let d = null; try { d = await fb.get('gate/schools'); } catch (e) { d = null; } return { names: (d && d.names) || [], off: (d && d.off) || [], codes: (d && d.codes) || {} }; };
+// 동의한 날짜(at)와 약관 시행일(terms) — 공간 문서에 저장
+const agreeData = () => ({ terms: TERMS_DATE, at: fb.NOW, by: S.user.uid });
+// 약관이 생기기 전에 만든 공간: 주인 선생님이 들어올 때 한 번만 (학생·함께 쓰는 선생님·판정기 화면에는 띄우지 않음)
+function viewAgree() {
+  view(shell('이용약관을 확인해 주세요', S.space.name + ' · 주인 선생님께 한 번만 여쭤봐요',
+    '<p class="hint" style="margin-top:0">점퍼스 3의 이용약관과 개인정보 처리방침이 생겼어요. 읽어 보시고 동의하면 지금처럼 이어서 쓸 수 있어요. 학생 화면에는 나오지 않아요.</p>' + AGREE +
+    '<div class="jc-row"><button type="button" id="jcAgGo">동의하고 계속</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><div id="jcM"></div>' +
+    '<p class="hint">동의하지 않는다면 <a href="' + esc(APPV.base + '&page=space') + '">공간 관리</a>에서 기록을 내려받고 공간을 지울 수 있어요.</p>'));
+  $('#jcAgGo').onclick = async (e) => {
+    if (!$('#jcAg').checked) return msg('#jcM', '확인하고 동의 칸에 체크해 주세요.', 'err');
+    busy(e.target, true);
+    try { await fb.update('spaces/' + SID, { agree: agreeData() }); location.reload(); } catch (err) { busy(e.target, false); msg('#jcM', fb.errText(err), 'err'); }
+  };
+}
 async function viewCreate() {
   const admin = await isAdmin(), sc = await loadSchools(), open = sc.names.filter((n) => sc.off.indexOf(n) < 0).sort((a, b) => a.localeCompare(b, 'ko'));
   view(shell('새 학교 공간 만들기', '학교에서 반마다 하나씩 만들 수 있어요',
@@ -455,7 +512,7 @@ async function viewCreate() {
     '<label>공간 비밀번호 (8자 이상) <input id="jcPw" type="password" autocomplete="new-password"></label>' +
     '<label>한 번 더 <input id="jcPw2" type="password" autocomplete="new-password"></label>' +
     '<p class="hint">학생 이름과 기록은 이 비밀번호로 잠가서 저장해요. 운영자도 풀 수 없어요. 함께 쓰는 선생님께도 이 비밀번호를 알려 주세요.</p>' +
-    '<div class="jc-row"><button type="button" id="jcMk">만들기</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><div id="jcM"></div>'));
+    AGREE + '<div class="jc-row"><button type="button" id="jcMk">만들기</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><div id="jcM"></div>'));
   let picked = '';
   const pick = (n) => { picked = n; $('#jcNmT').textContent = n; $('#jcSel').style.display = n ? '' : 'none'; $('#jcFind').closest('label').style.display = n ? 'none' : ''; $('#jcList').innerHTML = ''; $('#jcNo').style.display = n ? 'none' : ''; if (!n) { $('#jcFind').value = ''; $('#jcFind').focus(); } };
   $('#jcRe').onclick = () => pick('');
@@ -474,13 +531,14 @@ async function viewCreate() {
     if (!admin && !gp) return msg('#jcM', '가입 코드를 넣어 주세요.', 'err');
     if (pw.length < 8) return msg('#jcM', '비밀번호는 8자 이상으로 해 주세요.', 'err');
     if (pw !== pw2) return msg('#jcM', '두 비밀번호가 달라요.', 'err');
+    if (!$('#jcAg').checked) return msg('#jcM', '이용약관과 개인정보 처리방침을 확인하고 동의 칸에 체크해 주세요.', 'err');
     const b = $('#jcMk'); busy(b, true);
     try {
       const sid = C.randId(24), wtok = C.randId(24), rc = C.newRecoveryCode();
       const key = await C.newTeamKey();
       const crypto = { wrap: await C.wrapKey(key, pw), recovery: await C.wrapKey(key, C.normRecovery(rc)), check: await C.seal(key, { ok: 1 }, sid + '/check') };
       const qbox = await C.seal(key, { k: await C.exportKeyUrl(key) }, sid + '/qbox');
-      const uid = S.user.uid, sp = { owner: uid, name, created: fb.NOW, crypto, qbox, wtok, v: 2 };
+      const uid = S.user.uid, sp = { owner: uid, name, created: fb.NOW, crypto, qbox, wtok, v: 2, agree: agreeData() };
       if (!admin) sp.gate = await gateHash(gp);
       if (sc.codes[name]) sp.school = String(sc.codes[name]);   // 나이스 학교 번호 (전국 현황판에서 같은 학교를 번호로 알아보려고)
       await fb.set('spaces/' + sid, sp);
@@ -616,7 +674,7 @@ function viewRecovery(sid, rc, back) {
   else $('#jcMail').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(em) + '&su=' + encodeURIComponent(su) + '&body=' + encodeURIComponent(body);
   $('#jcCp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(rc);
   $('#jcOk').onchange = (e) => { $('#jcGo').disabled = !e.target.checked; };
-  $('#jcGo').onclick = () => { location.href = back || (BASE + '?s=' + sid + '&page=setup'); };   // 새로 만든 공간은 첫 설정 도우미로 이어짐
+  $('#jcGo').onclick = async () => { if (S.space && S.space.rcTodo) { try { await fb.update('spaces/' + sid, { rcTodo: fb.DEL }); } catch (e) {} } location.href = back || (BASE + '?s=' + sid + '&page=setup'); };   // 새로 만든 공간은 첫 설정 도우미로 이어짐
 }
 function viewNotMember() {
   view(shell('이 공간의 선생님이 아니에요', S.user.email || '', '<p class="hint" style="margin-top:0">함께 쓰려면 이 공간의 선생님께 초대 코드를 받아 [내 공간]에서 넣어 주세요. 학생이라면 선생님 QR을 찍어 주세요.</p><div class="jc-row"><a class="btn-outline" href="' + esc(BASE) + '">내 공간</a><button type="button" class="btn-outline" id="jcOut">다른 계정으로 로그인</button></div>'));
@@ -632,9 +690,9 @@ async function unwrapAny(v) {
   await C.open(key, cr.check, SID + '/check');
   return key;
 }
-function viewUnlock() {
-  view(shell(S.space.name + ' 열기', '이 기기에서 처음 열 때 한 번만',
-    '<label>공간 비밀번호 또는 복구 코드 <input id="jcPw" type="password" autocomplete="current-password"></label><div class="jc-row"><button type="button" id="jcGo">열기</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><div id="jcM"></div>'));
+function viewUnlock(text) {
+  view(shell(S.space.name + ' 열기', text ? '공간 열쇠가 바뀌었어요' : '이 기기에서 처음 열 때 한 번만',
+    (text ? '<div class="jc-msg jc-warn">' + esc(text) + '</div>' : '') + '<label>공간 비밀번호 또는 복구 코드 <input id="jcPw" type="password" autocomplete="current-password"></label><div class="jc-row"><button type="button" id="jcGo">열기</button><a class="btn-outline" href="' + esc(BASE) + '">← 내 공간</a></div><div id="jcM"></div>'));
   const go = async () => {
     const v = $('#jcPw').value; if (!v) return;
     const b = $('#jcGo'); busy(b, true);
@@ -811,8 +869,8 @@ async function spacePage() {
   view('<div class="container"><a class="back-link" href="' + esc(APPV.base + '&page=adminLogin&next=admin') + '">← 관리자 메뉴</a><h1>공간 관리 · ' + esc(S.pub.name) + '</h1>' +
     '<div class="card"><h2>학생 접속 QR</h2><div class="jc-row" style="align-items:flex-start;gap:20px"><div class="jc-qr">' + qrSvg(link) + '</div><div style="flex:1;min-width:240px">' +
     '<p class="hint" style="margin-top:0">학생은 이 QR을 찍으면 로그인 없이 바로 기록 화면이 열려요. 주소 안에 학생 이름을 여는 열쇠가 들어 있으니, 학급 밖으로 퍼지지 않게 해 주세요. 메인 화면의 "접속 QR"도 같은 QR이에요.</p>' +
-    '<div class="jc-row"><button type="button" class="btn-outline" id="jcCp">주소 복사</button><button type="button" class="jc-danger" id="jcRot">새 QR 만들기</button></div>' +
-    '<p class="hint">QR이 밖으로 퍼졌다면 새 QR을 만들어요. 예전 QR로는 더 이상 기록을 넣을 수 없어요.</p><div id="jcQm"></div></div></div></div>' +
+    '<div class="jc-row"><button type="button" class="btn-outline" id="jcCp">주소 복사</button>' + (owner ? '<button type="button" class="jc-danger" id="jcRot">새 QR 만들기</button>' : '') + '</div>' +
+    '<p class="hint">' + (owner ? 'QR이 밖으로 퍼졌다면 새 QR을 만들어요. 공간 열쇠까지 새로 바뀌어서, 예전 QR로는 기록을 넣을 수도 볼 수도 없어요.' : 'QR이 밖으로 퍼졌다면 주인 선생님께 [새 QR 만들기]를 부탁해 주세요. 공간 열쇠까지 바꾸는 일이라 주인 선생님만 할 수 있어요.') + '</p><div id="jcQm"></div></div></div><div id="jcRotBox"></div></div>' +
     '<div class="card"><h2>학교 이름</h2>' + (admin ? '<label>현황판과 화면에 보이는 이름 (운영자만 고칠 수 있어요 — 가입 관리의 학교 목록에 있는 이름과 똑같이 적으면 그 학교로 묶여요) <input id="jcNm" maxlength="40" value="' + esc(S.pub.name) + '"></label><button type="button" id="jcNmSave">저장</button><div id="jcNmM"></div>'
       : '<p style="margin:0 0 6px;font-weight:800">' + esc(S.pub.name) + '</p><p class="hint">학교 이름은 학교 목록에서 고른 이름 그대로예요. 바꿔야 하면 운영자에게 알려 주세요.</p>') + '</div>' +
     '<div class="card"><h2>함께 쓰는 선생님</h2><div id="jcMl" class="hint">불러오는 중…</div><p class="hint">초대 코드를 만들어 함께 쓸 선생님께 알려 주세요(7일 동안 쓸 수 있어요). 학생 이름을 열려면 <b>공간 비밀번호</b>도 함께 알려 주셔야 해요.</p><button type="button" id="jcInvMk">초대 코드 만들기</button><div id="jcCode"></div><div id="jcOwn"></div><div id="jcTm"></div>' + (owner ? '<p class="hint">학교를 옮기게 되면 남는 선생님 옆의 [주인 넘기기]로 이 공간을 넘겨 주세요. 학생 명단·기록·전국 현황판 기록이 그대로 이어져요.</p>'
@@ -831,15 +889,12 @@ async function spacePage() {
       : '<p class="hint">비밀번호와 복구 코드는 공간의 주인 선생님만 바꿀 수 있어요.</p>') +
     '<p class="hint" style="margin-top:16px">이 기기는 공간 열쇠를 기억하고 있어요. 공용 컴퓨터라면 잊게 해 주세요.</p><div class="jc-row"><button type="button" class="btn-outline" id="jcForget">이 기기에서 열쇠 잊기</button><button type="button" class="btn-outline" id="jcOut">로그아웃</button></div></div>' +
     '<div class="card"><h2>점프 Live</h2><p class="hint" style="margin-top:0">' + (S.flags && S.flags.live === true ? '이 공간은 <b>전용 점프 라이브</b>(실시간 · 스마트 줄넘기 허브)와 점프 Live (Lite)를 모두 쓸 수 있어요.' : '이 공간은 <b>점프 Live (Lite)</b>를 쓸 수 있어요. 학생 기기가 3초쯤마다 횟수를 보내는 방식이에요.') + ' 관리자 메뉴의 <b>점프 Live</b>에서 열어요.</p><p class="hint">공간 주소: <code>' + esc(SID) + '</code></p></div>' +
-    (owner ? '<div class="card"><h2>공간 삭제</h2><p class="hint" style="margin-top:0">이 공간의 학생 명단·기록·급수·설정을 모두 지워요. <b>되돌릴 수 없어요.</b> 남길 기록이 있으면 먼저 위에서 백업 파일을 받아 두세요.</p>' +
+    (owner ? '<div class="card"><h2>공간 삭제</h2><p class="hint" style="margin-top:0">이 공간의 학생 명단·기록·급수·설정을 모두 지워요. 전국 현황판에 보낸 이 공간의 집계도 함께 지워요. <b>되돌릴 수 없어요.</b> 남길 기록이 있으면 먼저 위에서 백업 파일을 받아 두세요.</p>' +
       '<label>지우려면 학교 이름을 그대로 적어 주세요 <input id="jcDelNm" autocomplete="off" placeholder="' + esc(S.pub.name) + '"></label><button type="button" class="jc-danger" id="jcDelGo">이 공간 삭제</button><div id="jcDelM"></div></div>' : '') + '</div>');
   $('#jcCp').onclick = async () => { try { await navigator.clipboard.writeText(link); msg('#jcQm', '주소를 복사했어요.', 'ok'); } catch (e) { msg('#jcQm', link, 'warn'); } };
-  $('#jcRot').onclick = async (e) => {
-    if (!window.confirm('새 QR을 만들까요? 학생들은 새 QR을 다시 찍어야 기록을 넣을 수 있어요.')) return;
-    busy(e.target, true);
-    try { const w = C.randId(24), old = S.space.wtok; await fb.set('spaces/' + SID + '/keys/' + w, { t: fb.NOW }); await fb.update('spaces/' + SID, { wtok: w }); await fb.del('spaces/' + SID + '/keys/' + old); location.reload(); }
-    catch (err) { busy(e.target, false); msg('#jcQm', fb.errText(err), 'err'); }
-  };
+  if ($('#jcRot')) $('#jcRot').onclick = () => rotateForm();
+  if (APPV.q && APPV.q.rotated && owner) rotatedNote();
+  else if (owner && S.space.rcTodo) msg('#jcQm', '새 QR을 만들 때 나온 복구 코드를 적어 두지 못했다면, 아래 [공간 비밀번호 · 복구 코드]에서 복구 코드를 새로 만들어 주세요. 예전 복구 코드는 이제 쓸 수 없어요.', 'warn');
   if (admin) $('#jcNmSave').onclick = async (e) => {
     const name = $('#jcNm').value.trim(); if (!name) return msg('#jcNmM', '학교 이름을 넣어 주세요.', 'err');
     busy(e.target, true);
@@ -920,7 +975,7 @@ async function spacePage() {
   if (!owner) return;
   $('#jcDelGo').onclick = async (e) => {
     if ($('#jcDelNm').value.trim() !== String(S.pub.name).trim()) return msg('#jcDelM', '학교 이름이 같지 않아요. "' + S.pub.name + '" 을(를) 그대로 적어 주세요.', 'err');
-    if (!window.confirm('"' + S.pub.name + '" 공간을 지울까요? 학생 명단과 기록이 모두 사라지고 되돌릴 수 없어요.')) return;
+    if (!window.confirm('"' + S.pub.name + '" 공간을 지울까요? 학생 명단과 기록, 전국 현황판에 보낸 집계가 모두 사라지고 되돌릴 수 없어요.')) return;
     busy(e.target, true);
     try { await deleteSpace(); location.href = BASE; }
     catch (err) { busy(e.target, false); msg('#jcDelM', '지우다가 멈췄어요: ' + fb.errText(err) + ' — 다시 눌러 주세요.', 'err'); }
@@ -936,15 +991,178 @@ async function spacePage() {
       const cr = Object.assign({}, S.space.crypto); let rc = '';
       if (np) cr.wrap = await C.wrapKey(key, np);
       if (nr) { rc = C.newRecoveryCode(); cr.recovery = await C.wrapKey(key, C.normRecovery(rc)); }
-      await fb.update('spaces/' + SID, { crypto: cr }); S.space.crypto = cr;
+      await fb.update('spaces/' + SID, rc ? { crypto: cr, rcTodo: fb.DEL } : { crypto: cr }); S.space.crypto = cr;
       if (rc) return viewRecovery(SID, rc, APPV.base + '&page=space');
       busy(e.target, false); $('#jcCur').value = ''; $('#jcNp').value = ''; msg('#jcKm', '비밀번호를 바꿨어요. 함께 쓰는 선생님께도 알려 주세요.', 'ok');
     } catch (err) { busy(e.target, false); msg('#jcKm', fb.errText(err), 'err'); }
   };
 }
 
+// ================= 새 QR 만들기 = 공간 열쇠 바꾸기 (3.9.0, 주인만) =================
+// QR 안에 공간 열쇠가 들어 있어서, 예전 QR을 막으려면 열쇠를 바꾸고 모두 새 열쇠로 다시 잠가야 함
+// 1) 새 열쇠로 잠근 사본을 다른 이름(g…~)으로 모두 만들고, 다시 읽어 원래와 같은지 확인  — 여기까지는 끊겨도 예전 그대로
+// 2) 공간 문서(열쇠·QR·비밀번호·복구 코드)를 한 묶음으로 바꿈                        — 되거나 안 되거나 둘 중 하나
+// 3) 그 사이 들어온 기록을 새 열쇠로 옮기고 예전 표를 비움                              — 끊기면 다음에 선생님이 열 때 이어서 (finishRotate)
+//    3)에 필요한 예전 열쇠는 새 열쇠로 잠가 공간 문서의 prev 에 두었다가, 끝나면 지움
+const SP = 'spaces/' + SID;
+const slices = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
+const openDoc = async (key, id, box) => (await C.open(key, box, SID + '/book/' + id)).t;
+const sealDoc = (key, id, t) => C.seal(key, { t }, SID + '/book/' + id);
+function rotate(pw, rc, say) { const run = chain.then(() => doRotate(pw, rc, say || (() => {}))); chain = run.catch(() => {}); return run; }
+async function doRotate(pw, rc, say) {
+  await open(); await loadBook();                       // 학생이 넣어 둔 기록을 먼저 표에 합침
+  const sp = await fb.get(SP), og = S.gen, oldKey = S.key;
+  if ((sp.gen || '') !== og) return keyChanged();
+  if (sp.owner !== S.user.uid) throw new Error('새 QR은 주인 선생님만 만들 수 있어요.');
+  if (sp.prev) { S.space.prev = sp.prev; await finishRotate(); if (S.space.prev) throw new Error('지난번 새 QR 마무리가 아직 끝나지 않았어요. 인터넷을 확인하고 새로 고친 뒤 다시 해 주세요.'); }
+  const oldK = (await C.open(oldKey, sp.qbox, SID + '/qbox')).k;
+  const key = await C.newTeamKey(), gen = 'g' + C.randId(6), wtok = C.randId(24);
+  const oldPub = await fb.get(SP + '/meta/pub');
+  let flipped = false, unsure = false;
+  try {
+    // 1) 사본 만들기 — 그 사이 다른 선생님이 고친 표가 있으면 그 표만 다시
+    const src = {}; let calm = false;
+    for (let turn = 0; turn < 6 && !calm; turn++) {
+      const docs = (await fb.list(BOOK)).filter((d) => genOf(d.id) === og && d.data.box), todo = docs.filter((d) => !src[bareOf(d.id)] || src[bareOf(d.id)][0] !== d.data.box.iv);
+      const live = {}; docs.forEach((d) => { live[bareOf(d.id)] = 1; });
+      const lost = Object.keys(src).filter((n) => !live[n]); lost.forEach((n) => { delete src[n]; });
+      if (lost.length) await fb.batch(lost.map((n) => ['del', BOOK + '/' + inGen(gen, n)]));
+      if (!todo.length && !lost.length && turn) { calm = true; break; }
+      let done = 0;
+      for (const part of slices(todo, 15)) {
+        const ops = [];
+        for (const d of part) {
+          const n = bareOf(d.id), box = await sealDoc(key, inGen(gen, n), await openDoc(oldKey, d.id, d.data.box));   // 하나라도 못 열면 여기서 멈춤 → 예전 그대로
+          ops.push(['set', BOOK + '/' + inGen(gen, n), { box, at: fb.NOW }]); src[n] = [d.data.box.iv, box.iv];
+        }
+        await fb.batch(ops); done += part.length; say('새 열쇠로 다시 잠그는 중… ' + done + '/' + todo.length);
+      }
+      // 서버에 올라간 사본을 다시 읽어 원래 내용과 같은지 확인
+      say('다시 잠근 기록을 확인하는 중…');
+      const by = {}; docs.forEach((d) => { by[bareOf(d.id)] = d; });
+      const made = {}; (await fb.list(BOOK)).forEach((d) => { if (genOf(d.id) === gen && d.data.box) made[bareOf(d.id)] = d; });
+      for (const n of Object.keys(src)) if (!made[n] || (await openDoc(key, made[n].id, made[n].data.box)) !== (await openDoc(oldKey, by[n].id, by[n].data.box))) throw new Error('다시 잠근 기록이 원래와 달라 멈췄어요. 기록은 예전 그대로예요. 잠시 뒤 다시 해 주세요.');
+    }
+    if (!calm) throw new Error('지금 다른 선생님이 기록을 고치고 있어요. 잠시 뒤 다시 해 주세요. 기록은 예전 그대로예요.');
+    // 2) 한 번에 바꾸기
+    say('새 QR로 바꾸는 중…');
+    const crypto = { wrap: await C.wrapKey(key, pw), recovery: await C.wrapKey(key, C.normRecovery(rc)), check: await C.seal(key, { ok: 1 }, SID + '/check') };
+    const next = { crypto, qbox: await C.seal(key, { k: await C.exportKeyUrl(key) }, SID + '/qbox'), wtok, gen, rcTodo: true, prev: { gen: og, box: await C.seal(key, { k: oldK }, SID + '/prev'), src } };
+    const ops = [['set', SP + '/keys/' + wtok, { t: fb.NOW }], ['del', SP + '/keys/' + sp.wtok], ['set', SP + '/meta/pub', { gen, chk: await C.seal(key, { ok: 1 }, SID + '/pubchk') }, true], ['update', SP, next]];
+    const pv = await fb.get(PRIV);
+    if (pv && pv.box) ops.push(['set', PRIV, { box: await C.seal(key, await C.open(oldKey, pv.box, SID + '/priv'), SID + '/priv'), at: fb.NOW }]);
+    const again = await fb.get(SP); if ((again.gen || '') !== og || JSON.stringify(again.crypto) !== JSON.stringify(sp.crypto)) throw new Error('다른 화면에서 공간 열쇠나 비밀번호를 바꿨어요. 새로 고친 뒤 다시 해 주세요.');
+    unsure = true;
+    try { await fb.batch(ops); }
+    catch (e) { const now = await fb.get(SP); if (now.gen !== gen) { unsure = false; throw e; } }   // 답만 못 받고 바뀐 것일 수도 있어서 다시 확인
+    flipped = true;
+    S.space = Object.assign({}, sp, next); S.pub = Object.assign({}, oldPub, { gen }); S.key = key; S.gen = gen; S.wtok = wtok; CB = null;
+  } catch (e) {
+    // 바뀌지 않은 것이 확실할 때만 사본을 치움
+    if (!flipped && !unsure) { try { const mine = (await fb.list(BOOK)).filter((d) => genOf(d.id) === gen); await fb.batch(mine.map((d) => ['del', BOOK + '/' + d.id])); } catch (x) {} }
+    if (!flipped && unsure) throw new Error('인터넷이 끊겨 새 QR로 바뀌었는지 확인하지 못했어요. 기록은 그대로 있어요. 연결을 확인하고 새로 고쳐 주세요. (비밀번호를 다시 묻거나 QR이 달라졌다면 바뀐 거예요)');
+    throw e;
+  }
+  await C.rememberKey(SID, key);
+  APPV.stuLink = BASE + '?s=' + SID + '#k=' + (await C.exportKeyUrl(key)) + '&w=' + wtok;
+  say('마무리하는 중…');
+  await finishRotate();                                 // 여기서 끊겨도 다음에 열 때 이어서 함
+  try { await loadBook(true); } catch (e) { console.warn(e); }   // 이미 바뀌었으니, 인터넷이 끊겨도 새 복구 코드는 꼭 보여 줌
+}
+async function finishRotate() {
+  const prev = S.space.prev; if (!prev) return;
+  try {
+    const old = await C.importKeyUrl((await C.open(S.key, prev.box, SID + '/prev')).k), all = await fb.list(BOOK), cur = {};
+    all.forEach((d) => { if (genOf(d.id) === S.gen) cur[bareOf(d.id)] = d; });
+    const ops = [];
+    // 바꾸는 순간에 다른 선생님이 예전 표에 고친 것이 있으면 옮김
+    for (const d of all) {
+      if (genOf(d.id) !== prev.gen || !d.data.box) continue;
+      const n = bareOf(d.id), was = prev.src[n], to = cur[n];
+      if (was && was[0] === d.data.box.iv) continue;
+      let t; try { t = await openDoc(old, d.id, d.data.box); } catch (e) { continue; }
+      if (to && to.data.box && !(was && was[1] === to.data.box.iv)) {   // 새 표도 벌써 고쳐졌으면: 기록은 빠진 줄만 더하고, 다른 표는 새 것을 둠
+        if (n.indexOf('Records_') !== 0) continue;
+        const rows = rowsParse(await openDoc(S.key, to.id, to.data.box)), has = {}; rows.forEach((r) => { has[r[0]] = 1; });
+        const more = rowsParse(t).filter((r) => !has[r[0]]); if (!more.length) continue;
+        t = rowsJson(rows.concat(more));
+      }
+      ops.push(['set', BOOK + '/' + inGen(S.gen, n), { box: await sealDoc(S.key, inGen(S.gen, n), t), at: fb.NOW }]);
+    }
+    if (ops.length) await fb.batch(ops);
+    // 바꾸는 사이 학생이 예전 열쇠로 넣은 기록
+    for (const x of await fb.list(INBOX)) {
+      if (!x.data.box) continue;
+      let o; try { o = await C.open(old, x.data.box, SID + '/inbox'); } catch (e) { continue; }
+      try { await fb.update(INBOX + '/' + x.id, { box: await C.seal(S.key, o, SID + '/inbox') }); } catch (e) { if (await fb.get(INBOX + '/' + x.id)) throw e; }   // 다른 선생님 화면이 벌써 합쳤으면 넘어감
+    }
+    // 예전 표 비우기: 방금 것은 '없어짐' 표시로(열어 둔 화면이 알 수 있게), 더 오래된 표시는 지움
+    const end = []; all.forEach((d) => { const g = genOf(d.id); if (g === S.gen) return; if (g === prev.gen && d.data.box) end.push(['set', BOOK + '/' + d.id, { gone: true, at: fb.NOW }]); else end.push(['del', BOOK + '/' + d.id]); });
+    if (end.length) await fb.batch(end);
+    await fb.update(SP, { prev: fb.DEL }); delete S.space.prev;
+  } catch (e) { console.warn('새 QR 마무리를 다음에 이어서 함', e); }
+}
+function rotateForm() {
+  const el = $('#jcRotBox'); let saved = false;
+  el.innerHTML = '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"><h2>새 QR 만들기</h2>' +
+    '<p class="hint" style="margin-top:0">공간 열쇠를 새로 만들고 명단·기록·급수·설정을 모두 새 열쇠로 다시 잠가요. 끝나면 이렇게 돼요.</p>' +
+    '<ul class="hint"><li>예전 QR로는 기록을 넣을 수도, 명단과 기록을 볼 수도 없어요. 학생들은 새 QR을 다시 찍어요. 인쇄해 둔 QR도 새로 뽑아 주세요.</li><li>함께 쓰는 선생님과 내 다른 기기는 공간 비밀번호를 한 번 다시 넣어요.</li><li>복구 코드가 새로 나와요. 예전 복구 코드는 못 쓰게 돼요.</li></ul>' +
+    '<p class="hint">점프 Live를 하고 있지 않을 때 해 주세요. 이미 화면에 보였거나 내려받은 내용까지 되돌릴 수는 없어요.</p>' +
+    '<p style="margin:14px 0 6px;font-weight:800">1. 먼저 백업해요</p><button type="button" class="btn-outline" id="jcRotBak">백업 파일 받기</button><div id="jcRotBm"></div>' +
+    '<label class="jc-chk" style="margin-top:8px"><input type="checkbox" id="jcRotOk" disabled> 백업 파일이 저장된 것을 확인했어요</label>' +
+    '<p style="margin:14px 0 6px;font-weight:800">2. 공간 비밀번호를 넣어요</p><label>지금 공간 비밀번호 <input id="jcRotPw" type="password" autocomplete="current-password"></label>' +
+    '<label>새 비밀번호 (8자 이상, 비워 두면 그대로) <input id="jcRotNp" type="password" autocomplete="new-password"></label><p class="hint">비밀번호까지 밖으로 알려졌다면 새 비밀번호도 함께 정해 주세요.</p>' +
+    '<div class="jc-row"><button type="button" id="jcRotGo" disabled>새 QR 만들기</button><button type="button" class="btn-outline" id="jcRotNo">취소</button></div><div id="jcRotM"></div></div>';
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#jcRotNo').onclick = () => { el.innerHTML = ''; };
+  $('#jcRotBak').onclick = async (e) => {
+    try { const n = await exportBackup(e.target, '#jcRotBm'); saved = !!n; $('#jcRotOk').disabled = !saved; }
+    catch (err) { busy(e.target, false); msg('#jcRotBm', fb.errText(err), 'err'); }
+  };
+  $('#jcRotOk').onchange = (e) => { $('#jcRotGo').disabled = !(saved && e.target.checked); };
+  $('#jcRotGo').onclick = async (e) => {
+    const cur = $('#jcRotPw').value, np = $('#jcRotNp').value, btn = e.target;
+    if (!cur) return msg('#jcRotM', '지금 공간 비밀번호를 넣어 주세요.', 'err');
+    if (np && np.length < 8) return msg('#jcRotM', '새 비밀번호는 8자 이상으로 해 주세요.', 'err');
+    busy(btn, true); $('#jcRotNo').disabled = true; msg('#jcRotM', '비밀번호를 확인하는 중…', 'warn');
+    const stay = (ev) => { ev.preventDefault(); ev.returnValue = ''; };
+    try {
+      S.space.crypto = (await fb.get(SP)).crypto;
+      let byPw = true; try { await C.unwrapKey(S.space.crypto.wrap, cur); } catch (x) { byPw = false; }
+      if (!byPw) {
+        try { await unwrapAny(cur); } catch (x) { throw new Error('지금 비밀번호가 맞지 않아요.'); }
+        if (!np) throw new Error('복구 코드로 확인했어요. 새 비밀번호도 함께 정해 주세요.');
+      }
+      window.addEventListener('beforeunload', stay);
+      const rc = C.newRecoveryCode();
+      await rotate(np || cur, rc, (t) => msg('#jcRotM', t + ' 끝날 때까지 이 화면을 닫지 마세요.', 'warn'));
+      window.removeEventListener('beforeunload', stay);
+      viewRecovery(SID, rc, APPV.base + '&page=space&rotated=1');
+    } catch (err) { window.removeEventListener('beforeunload', stay); busy(btn, false); if ($('#jcRotNo')) $('#jcRotNo').disabled = false; msg('#jcRotM', fb.errText(err), 'err'); }
+  };
+}
+// 새 QR을 만든 뒤: 할 일과, 함께 쓰는 선생님께 보낼 글
+function rotatedNote() {
+  const t = '[점퍼스] ' + S.pub.name + ' 공간의 QR과 열쇠를 새로 바꿨어요.\n1. 점퍼스를 열고(이미 열려 있으면 새로 고침) 구글로 로그인해 주세요.\n   ' + BASE + '?s=' + SID + '\n2. 공간 비밀번호를 한 번 넣으면 예전처럼 쓸 수 있어요. 비밀번호는 따로 알려 드릴게요.\n3. 학생들에게는 [접속 QR]에서 새 QR을 띄워 다시 찍게 해 주세요. 예전 QR은 이제 쓸 수 없어요.';
+  $('#jcRotBox').innerHTML = '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)"><div class="jc-msg jc-ok">새 QR을 만들었어요. 예전 QR로는 넣기도 보기도 할 수 없어요.</div>' +
+    '<p style="margin:12px 0 6px;font-weight:800">함께 쓰는 선생님께 이렇게 알려 주세요</p><pre id="jcRotTx" style="white-space:pre-wrap;font-family:inherit;background:var(--bg);padding:12px;border-radius:12px;margin:0 0 8px">' + esc(t) + '</pre><button type="button" class="btn-outline" id="jcRotCp">안내 글 복사</button>' +
+    '<p class="hint">초대 코드는 다시 만들지 않아도 돼요. 공간에서 나가게 할 선생님이 있으면 아래 [함께 쓰는 선생님]에서 빼 주세요.</p></div>';
+  $('#jcRotCp').onclick = async (e) => { try { await navigator.clipboard.writeText(t); e.target.textContent = '복사했어요'; } catch (x) {} };
+}
+
 // 공간 삭제 (만든 선생님만): 안쪽 문서부터 지우고 마지막에 공간 문서를 지움
+// 전국 현황판에 보낸 이 공간의 집계 지우기 (참여를 끌 때와 같은 요청). 참여 번호는 공간과 함께 사라지므로 공간보다 먼저 지움
+async function natLeave(key) {
+  const col = (await (await fetch(new URL('../../national.json', import.meta.url), { cache: 'no-store' })).json()).collector;
+  const r = await fetch(col, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'leave', args: [{ key }] }), redirect: 'follow' }), j = await r.json();
+  if (!j.ok) throw new Error(j.error || '현황판이 답하지 않아요.');
+}
 async function deleteSpace() {
+  let nk = ''; try { nk = (JSON.parse(props.EXTRA_SETTINGS || '{}').nat || {}).key || ''; } catch (e) {}
+  if (nk) {
+    try { await natLeave(nk); }
+    catch (e) { if (!window.confirm('전국 현황판에 보낸 집계를 지우지 못했어요. (' + fb.errText(e) + ')\n공간을 먼저 지우면 이 집계는 나중에 운영자만 지울 수 있어요.\n\n그래도 공간을 지울까요? [취소]를 누르고 잠시 뒤 다시 하는 것을 권해요.')) throw new Error('공간은 그대로 두었어요.'); }
+  }
   const P = 'spaces/' + SID, ops = [];
   for (const col of ['book', 'inbox', 'priv', 'pets']) (await fb.list(P + '/' + col)).forEach((d) => ops.push(['del', P + '/' + col + '/' + d.id]));
   ops.push(['del', P + '/meta/pub'], ['del', P + '/keys/' + S.space.wtok]);
@@ -954,6 +1172,7 @@ async function deleteSpace() {
   await fb.del(P);
   await fb.set('users/' + S.user.uid, { spaces: { [SID]: fb.DEL } }, true);
   await C.forgetKey(SID); await cacheDrop(); ls.del('jumpus:local:' + SID); ls.del('jumpus:cache:' + SID); ls.del('jumpus:stu:' + SID); ls.del('jumpropeCloud:' + SID);
+  if (nk) await natLeave(nk).catch(() => {});   // 지우는 사이 다른 선생님 화면이 오늘 기록을 다시 보냈을 수 있어서 한 번 더
 }
 
 // ================= 내려받기 · 옮겨 오기 =================
@@ -984,12 +1203,13 @@ async function exportXlsx(btn) {
   download('점퍼스_' + book.getName().replace(/[\\/:*?"<>|]/g, '') + '_' + fileStamp() + '.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   busy(btn, false); msg('#jcExM', '엑셀 파일을 내려받았어요. (학생 ' + t.st.length + '명 · 기록 ' + t.rc.length + '건)', 'ok');
 }
-async function exportBackup(btn) {
+async function exportBackup(btn, at) {
   busy(btn, true);
   const t = await withBook(() => tables());
   const data = { app: 'jumpus-backup', v: 1, name: book.getName(), at: new Date().toISOString(), students: t.st.map((r) => r.map(enc)), records: t.rc.map((r) => r.map(enc)), levels: t.lv.map((r) => r.map(enc)), props: publicProps() };
   download('점퍼스_백업_' + book.getName().replace(/[\\/:*?"<>|]/g, '') + '_' + fileStamp() + '.json', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  busy(btn, false); msg('#jcExM', '백업 파일을 내려받았어요. (학생 ' + t.st.length + '명 · 기록 ' + t.rc.length + '건)', 'ok');
+  busy(btn, false); msg(at || '#jcExM', '백업 파일을 내려받았어요. (학생 ' + t.st.length + '명 · 기록 ' + t.rc.length + '건)', 'ok');
+  return data;
 }
 // 표에 합치기: 이미 있는 학생(같은 ID 또는 같은 학년·반·번호·이름)·기록(같은 번호)·급수는 건너뜀
 function mergeIn(d) {

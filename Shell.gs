@@ -9,7 +9,7 @@
  * 배포 설정: 다음 사용자로 실행 = 나, 액세스 권한 = 모든 사용자
  *************************************************************/
 
-const SHELL_VERSION = 13;                      // 껍데기 판 (화면이 확인함)  13: AI 응원 문구에 학생 이름을 보내지 않음 — 반 전체 수치만 보내고 반 전체를 응원  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk  12: 학생이 고른 동물을 시트에 기억 (다른 기기·점프 Live 레이싱에서도 내 동물) — setStudentPet · getPetsPublic
+const SHELL_VERSION = 14;                      // 껍데기 판 (화면이 확인함)  14: 전국 현황판에 '보내지 않기'로 고른 학생은 보내지 않음  13: AI 응원 문구에 학생 이름을 보내지 않음 — 반 전체 수치만 보내고 반 전체를 응원  2: 새 학교는 승인 절차 기본 켜짐, 카메라 기록은 기본 바로 승인  3: 급수(Levels 시트)  4: 전국 현황판 비밀 키를 학생 화면에 내보내지 않음(오늘 기록은 이 껍데기가 직접 보냄)  5: 한 번에 최고 연속(스마트 줄넘기·카메라 판정기) 기록·전국 현황판 보고  6: 점프 Live (Lite) — 학교 시트만으로 수업 방(바깥 서버 없이) · 학생 방(친구들과 함께 뛰기, 기록은 승인 대기)  7: 나와의 대결 — 점프 Live 판 길이(Dur 열)·내 N분 최고, 기록을 넣을 때 하루 최고·연속 최고 갱신 알림  8: 각자 기기로 대결 — 학생 방 방식(다 같이·1대1·2대2)과 인원 제한, 나가면 명단에서 빠짐  9: 스마트 줄넘기(내 줄넘기로 뛰기) 기록도 카메라처럼 기본으로 바로 승인 (기기가 센 기록 — 관리자 설정의 '바로 반영'을 끄면 승인 대기)  10: 선생님도 뛰기 — 0번(담임 5-1-0, 전담 0-0-0)은 전국 현황판에 '선생님'으로 보내고 등록 학생 수에서 뺌  11: 졸업·전학·진급 — 명단에서 빠진 학생(학년 칸 '졸업2026'·'전학2026')은 등록 학생 수에서 빼고, 새 학년 명단을 한 번에 바꾸는 updateStudentsBulk  12: 학생이 고른 동물을 시트에 기억 (다른 기기·점프 Live 레이싱에서도 내 동물) — setStudentPet · getPetsPublic
 const APP_URL = 'https://musicalpe.github.io/jumprope/';
 const BETA_URL = 'https://musicalpe.github.io/jumprope/beta/';
 
@@ -203,6 +203,7 @@ function getExtraSettings() {
     delete n.key;
     x.nat = n;
   }
+  delete x.natHide;   // 14판: 보내지 않기로 고른 학생 표시는 관리자만
   return x;
 }
 // 관리자: 비밀 키까지 (참여 켜기·끄기, 한 달 다시 보내기, 상장 등)
@@ -258,8 +259,11 @@ function isTeacherRow_(r) {
   const t = function (v) { return String(v == null ? '' : v).trim(); };
   return t(r[3]) === '0' || (t(r[1]) === '0' && t(r[2]) === '0') || t(r[1]) === '선생님';
 }
+// 14판: '보내지 않기'로 고른 학생 (EXTRA_SETTINGS.natHide = 학생 번호를 섞은 글자들). 화면의 NAT.hideId 와 같은 계산
+function natHideId_(sid) { return hashPw_('jr-nathide|' + sid).slice(0, 10); }
 function natReportToday(app) {
-  const c = extraRaw_().nat || {};
+  const x = extraRaw_(), c = x.nat || {}, hide = {}, hideKeys = [];
+  (Array.isArray(x.natHide) ? x.natHide : []).forEach(function (h) { hide[h] = 1; });
   if (!c.on || !c.key) return { skipped: 'off' };
   if (!approvalOn_()) return { skipped: 'approval' };   // 승인 절차가 켜진 학교만 (학생이 마구 넣은 숫자가 바로 순위에 오르지 않게)
   const self = String(ScriptApp.getService().getUrl() || ''), m = self.match(/\/s\/([A-Za-z0-9_-]{20,})\//);
@@ -281,6 +285,7 @@ function natReportToday(app) {
     let kids = 0;
     for (let i = 1; i < st.length; i++) {
       const sid = String(st[i][0]).trim(), g = String(st[i][1] == null ? '' : st[i][1]).trim(), t = isTeacherRow_(st[i]), left = isLeftRow_(st[i]);
+      if (hide[natHideId_(sid)]) { hideKeys.push(hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10)); continue; }   // 14판: 등록 학생 수에서도 뺌
       if (!t && !left) { kids++; if (g) byGrade[g] = (byGrade[g] || 0) + 1; }   // 10판: 선생님(0번) · 11판: 졸업·전학 학생은 등록 학생 수에 넣지 않음
       const v = per[sid];
       if (v && v[0] > 0) rows.push([hashPw_('jr-student|' + c.key + '|' + sid).slice(0, 10), natMask_(st[i][4]), t ? '선생님' : left ? '' : g, v[0], Math.min(v[1], v[0]), Math.min(v[2], v[0])]);
@@ -289,7 +294,7 @@ function natReportToday(app) {
     const payload = {
       key: c.key, name: c.showName ? (c.name || '') : '', showName: !!c.showName, schoolName: c.name || '',
       registered: kids, registeredByGrade: byGrade, app: String(app || '').slice(0, 20),
-      days: [{ date: today, students: rows }]
+      hide: hideKeys, days: [{ date: today, students: rows }]
     };
     const res = UrlFetchApp.fetch(natCollector_(), { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ fn: 'report', args: [payload] }), muteHttpExceptions: true, followRedirects: true });
     const j = JSON.parse(res.getContentText() || '{}');

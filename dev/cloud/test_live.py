@@ -46,7 +46,7 @@ with sync_playwright() as p:
     # ---------- 준비: 선생님 · 공간 · 학생 3명 ----------
     tc, t = ctx({'uid': 'teacher1', 'name': '김선생', 'email': 't1@example.com'})
     t.goto(APP); t.wait_for_selector('#jcG'); t.click('#jcG'); t.wait_for_selector('#jcNew')
-    t.click('#jcNew'); t.fill('#jcFind', '햇살초등학교'); t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.click('#jcMk'); t.wait_for_selector('#jcRc', timeout=20000)
+    t.click('#jcNew'); t.fill('#jcFind', '햇살초등학교'); t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.check('#jcAg'); t.click('#jcMk'); t.wait_for_selector('#jcRc', timeout=20000)
     t.check('#jcOk'); t.click('#jcGo'); skipsetup(t)
     sid = re.search(r's=([a-z0-9]+)', t.url).group(1)
     t.click('#navAdmin'); t.wait_for_selector('#adminNav', timeout=15000)
@@ -108,7 +108,7 @@ with sync_playwright() as p:
     dc, d1 = ctx(phone=True)
     d1.goto(surl.replace('https://musicalpe.github.io', ROOT)); d1.wait_for_selector('#btnCam')
     src = d1.content()
-    check('판정기: ls=cloud:공간 을 받아들이고 다리로 보냄', "const VER='1.5.0'" in src and "/^cloud:[A-Za-z0-9_-]{8,64}$/.test(v)" in src and "bridge.js')).rpc(shell.slice(6)" in src)
+    check('판정기: ls=cloud:공간 을 받아들이고 다리로 보냄', re.search(r"const VER='1\.\d+\.\d+'", src) and "/^cloud:[A-Za-z0-9_-]{8,64}$/.test(v)" in src and "bridge.js')).rpc(shell.slice(6)" in src)
     inf = d1.evaluate("([sid,room])=>" + BR + ".then(m=>m.rpc(sid,'liteInfo',[room])).catch(e=>({__err:String(e.message||e)}))", [sid, room])
     check('학생 기기: 방 정보 (liteInfo) — 로그인 없이(익명)', inf.get('meta') and inf['ctl']['ph'] == 'open' and inf['taken'] == [], str(inf)[:140])
     check('방 정보에 선생님 자리 (tc 4-1)', inf['meta'].get('tc') == '4-1', str(inf.get('meta')))

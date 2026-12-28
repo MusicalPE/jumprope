@@ -36,7 +36,7 @@ with sync_playwright() as p:
 
     # ---------- 1. 만들기 → 복구 코드 → 도우미 3단계로 이어짐 ----------
     t = ctx({'uid': 't1', 'name': '김선생', 'email': 't1@example.com'})
-    t.click('#jcNew'); t.wait_for_selector('#jcFind'); t.fill('#jcFind', '수원햇살초등학교'); t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.click('#jcMk')
+    t.click('#jcNew'); t.wait_for_selector('#jcFind'); t.fill('#jcFind', '수원햇살초등학교'); t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.check('#jcAg'); t.click('#jcMk')
     t.wait_for_selector('#jcRc', timeout=20000); t.check('#jcOk'); t.click('#jcGo')
     t.wait_for_selector('.jc-setup #jcSt', timeout=20000); sid = re.search(r's=([a-z0-9]+)', t.url).group(1)
     check('복구 코드 다음은 첫 설정 도우미', 'page=setup' in t.url and step(t) == '3 학생 등록', step(t))

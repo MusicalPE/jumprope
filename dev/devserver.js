@@ -4,7 +4,7 @@ const path = require('path');
 const { createGas } = require('./gas-emu');
 const PORT = +process.env.PORT || 8890;
 // SHELL_PATH=../beta/Shell.gs 로 베타 껍데기 시험
-const gas = createGas({ selfUrl: 'http://localhost:' + PORT + '/exec', shellPath: process.env.SHELL_PATH ? path.resolve(__dirname, process.env.SHELL_PATH) : undefined });
+const gas = createGas({ onReport: (body) => { const r = col.ctx.doPost({ postData: { contents: body } }); return typeof r === 'string' ? r : (r.getContent ? r.getContent() : r.text || r._text || JSON.stringify(r)); }, selfUrl: 'http://localhost:' + PORT + '/exec', shellPath: process.env.SHELL_PATH ? path.resolve(__dirname, process.env.SHELL_PATH) : undefined });
 // 전국 현황판 중앙 수집기 (../Collector.gs) — /collector
 const col = createGas({ selfUrl: 'http://localhost:' + PORT + '/collector', shellPath: __dirname + '/../Collector.gs' });
 // 기존 1.x 사용 학교처럼 학생·기록 몇 개 넣어 두기 (env SEED=1)

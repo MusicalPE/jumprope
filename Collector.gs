@@ -14,6 +14,7 @@
  *
  *  - Schools : PublicId, Name, ShowName, Registered, FirstSeen, LastSeen, Hidden, SchoolName, Teacher, Contact
  *              (Hidden 칸에 1 을 넣으면 그 학교는 현황판·기록실에서 빠집니다)
+ *              HideKeys: 학교에서 '보내지 않기'로 고른 학생키 목록 (받지 않고, 받은 것은 지움)
  *              Name 은 현황판에 보이는 이름(공개한 학교만), SchoolName·Teacher·Contact 는 운영자만 보는 칸
  *              (현황판·기록실 응답에는 절대 나가지 않음. 담당 교사·연락처는 관리자 화면에서 보낼 때만 옴)
  *  - Daily   : PublicId, Date, Total, Participants, Camera, Students(JSON), UpdatedAt
@@ -23,7 +24,7 @@
  *              Rows = [[학생키, 가린이름, 학년, 게임, 난이도, 정답착지, 시도, 플레이초, 완주판수, 완주정답, 완주시도], ...]
  *************************************************************/
 
-const COLLECTOR_VERSION = 25;  // 25: 실시간 학교 함께 뛰기에 '함께 보스 잡기'·'학교 대항 줄다리기'  // 24: 학생 순위 세 가지 — 많이 뛴 친구(총 횟수) · 100회 넘게 뛴 날 수 · 주 500회 적금(달성한 주 수)  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
+const COLLECTOR_VERSION = 26;  // 26: 학생별 '보내지 않기' — 고른 학생은 받지 않고, 받은 기록은 모든 달에서 지움  // 25: 실시간 학교 함께 뛰기에 '함께 보스 잡기'·'학교 대항 줄다리기'  // 24: 학생 순위 세 가지 — 많이 뛴 친구(총 횟수) · 100회 넘게 뛴 날 수 · 주 500회 적금(달성한 주 수)  // 23: 학교를 묶을 때 학교 이름 규칙대로 비교 ("전주 전주초등학교" = "전주초등학교", 맨 앞 도 이름은 뗌)  // 22: 꾸준히 뛴 친구 — 평일 5일을 하루 100회 넘게 뛰면 그 주 '달성'(순위가 아니라 달성 여부, 주말은 쉼). 달성한 주 수(wk)·이번 주 뛴 날(tw)·많이 뛴 친구 3명(big). 총 횟수 개인 순위는 학교 안 순위·기록실에서만  // 21: 학교 대결 소식 달별 — ?api=duels&month=YYYY-MM (끝난 달 기준, 달마다 건수), 공개 목록에는 점수를 빼고 날짜만  // 20: 실시간 대결·두 학교 함께 박 깨기·도전장 게시판을 파이어베이스(jumpers-together)로 — 스크립트 속성 FB_URL·FB_SECRET 이 있으면 방 정보와 게시판 변경 신호를 파이어베이스에 써서 두 학교 화면이 바로 바뀜, 없으면 19판처럼  // 19: 도전장 게시판 — 열린 도전장을 올리고 아무 학교나 받기, 실시간 종목은 두 학교 가능 시간이 겹치는 때를 골라 버튼으로 약속 (Posts 시트), 학생 화면용 ?api=posts  // 18: 실시간 학교 함께 뛰기 — 두 학교 선생님 화면이 같은 시각에 시작해 몇 초마다 합계를 주고받음 (실시간 대결 · 두 학교 함께 박 깨기), 자료는 6시간 캐시에만  // 17: 학교 대결 종목 '박 터트리기' — 들어온 학생 수 × 30·50·100회 박을 3분 안에 누가 더 빨리 깨나  // 16: 도전장을 만든 학교는 상대가 받기 전에도 먼저 뛰고 결과를 보낼 수 있음(기록을 걸고 도전)  // 15: 15: 학교 대결(도전장) — Duels 시트, 대결 코드로 두 학교가 같은 종목(점프 Live N분 한 판 / 하루 카메라 기록)을 1인당 평균으로 겨룸  // 14: 학교 이름(운영자 칸 SchoolName)이 같은 시트들(반마다 따로 설치)은 한 학교로 합쳐 집계 — 이름은 "지역 두 글자+학교 이름"(예: 서울햇살초등학교)  // 13: 한 번에 최고 연속 — 학생 줄 6번째 칸(best), 현황판 ropeBest 50등·학교 nb 전국 등수  // 12: 학교 하나 받을 때 학생마다 전국 등수 — 줄넘기 ?api=school (nr 횟수·rr 연속), 색동 ?api=matSchool (nrC 정답 착지·nrT 플레이 시간·nrA 정확도). 50등 밖이어도 전국 몇 등인지  11: 색동 한마당도 같은 순위 방식 — 학교 순위 10등까지(+우리 학교는 ?api=matSchool), 학생 순위 50등까지  10: 현황판 학교 순위는 10등까지만(+우리 학교는 따로), 학교 안 전체 순위는 ?api=school 로 그 학교만  9: 며칠 연속 뛰었나 순위(현황판 streaks, 기록실 streaks3·streaks50)  8: 전국 순위 50등까지(현황판 학생 50명, 기록실 students50·schools50)  7: 매트 '다 함께 하늘까지'(정답 착지 1번 = 1m, 학년도별 누적 climb)  6: 색깔 매트 놀이터 기록(matReport, ?api=matBoard)   4: 학년별 순위(?grade=), 지구 한 바퀴(allTime), 기록실 학생 키(상장용)  5: 지구 한 바퀴 학년도별(3월 1일 시작)
 const TZ_ = 'Asia/Seoul';
 const STEADY_MIN = 100;   // 하루에 이만큼 넘게 뛰어야 '꾸준히 뛴 날' 하루로 침 (꾸준히 해서 효과가 있을 만한 양)
 const SAVE_GOAL = 500;     // 주 500회 적금: 한 주(월~일)에 이만큼 채우면 그 주 달성. 적금 합계는 주마다 여기까지만 쌓임
@@ -83,6 +84,7 @@ function doPost(e) {
     const p = (body.args && body.args[0]) || {};
     if (body.fn === 'report') out = report_(p);
     else if (body.fn === 'leave') out = leave_(p);
+    else if (body.fn === 'hide') out = hide_(p);
     else if (body.fn === 'matReport') out = matReport_(p);
     else if (body.fn === 'duelCreate') out = duelCreate_(p);
     else if (body.fn === 'duelJoin') out = duelJoin_(p);
@@ -143,7 +145,7 @@ function sheet_(name, header) {
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(header); }
   return sh;
 }
-const SCHOOLS_HEADER_ = ['PublicId', 'Name', 'ShowName', 'Registered', 'FirstSeen', 'LastSeen', 'Hidden', 'SchoolName', 'Teacher', 'Contact', 'RegByGrade'];
+const SCHOOLS_HEADER_ = ['PublicId', 'Name', 'ShowName', 'Registered', 'FirstSeen', 'LastSeen', 'Hidden', 'SchoolName', 'Teacher', 'Contact', 'RegByGrade', 'HideKeys'];
 function schoolsSheet_() {
   const sh = sheet_(SH_SCHOOLS, SCHOOLS_HEADER_);
   // 예전(7칸) 시트면 머리줄에 새 칸 이름을 붙인다
@@ -201,6 +203,11 @@ function report_(p) {
     }
     contactSet = !!(teacher || (sv[srow - 1] && String(sv[srow - 1][8] || '').trim()));
 
+    // 보내지 않기로 고른 학생 (26판): 새 화면·껍데기는 목록을 함께 보냄. 예전 껍데기가 그대로 보내와도 적어 둔 목록으로 걸러 냄
+    const old = hideOf_(ssh, srow), hide = Array.isArray(p.hide) ? hideClean_(p.hide) : old;
+    if (JSON.stringify(old) !== JSON.stringify(hide)) hideApply_(pid, ssh, srow, hide);
+    const no = {}; hide.forEach(function (k) { no[k] = 1; });
+
     // 날짜별 집계 (같은 학교·같은 날은 새 값으로 덮어씀)
     const dsh = dailySheet_();
     const dv = dsh.getDataRange().getValues();
@@ -217,7 +224,7 @@ function report_(p) {
         if (!Array.isArray(s) || list.length >= MAX_STUDENTS_PER_DAY) return;
         const sk = cleanText_(s[0], 16);
         const c = int_(s[3], MAX_COUNT_PER_STUDENT_DAY);
-        if (!sk || !c || seen[sk]) return;
+        if (!sk || !c || seen[sk] || no[sk]) return;
         seen[sk] = 1;
         let cam = Math.min(int_(s[4], MAX_COUNT_PER_STUDENT_DAY), c);
         if (p.camPartial) cam = Math.min(Math.max(cam, prevCam[sk] || 0), c);
@@ -235,6 +242,46 @@ function report_(p) {
   }
   clearCache_();
   return { publicId: pid, days: days.length, contactSet: contactSet };
+}
+
+/************ 학생별 보내지 않기 (26판) ************/
+// Schools 시트 HideKeys 칸 = 받지 않을 학생키 목록(JSON). 학생키는 이름·번호로 되돌릴 수 없는 글자
+function hideClean_(a) { const o = {}; (Array.isArray(a) ? a : []).slice(0, 2000).forEach(function (k) { k = cleanText_(k, 16); if (/^[0-9a-f]{6,16}$/.test(k)) o[k] = 1; }); return Object.keys(o).sort(); }
+function hideOf_(ssh, srow) { try { return hideClean_(JSON.parse(ssh.getRange(srow, 12).getValue() || '[]')); } catch (e) { return []; } }
+// 목록을 적고, 그 학생의 줄을 모든 날에서 지운 뒤 그날 합계를 다시 셈. 지운 줄 수를 돌려줌 (잠근 채로 부를 것)
+function hideApply_(pid, ssh, srow, hide) {
+  ssh.getRange(srow, 12).setValue(hide.length ? JSON.stringify(hide) : '');
+  if (!hide.length) return 0;
+  const no = {}; hide.forEach(function (k) { no[k] = 1; });
+  const dsh = dailySheet_(), dv = dsh.getDataRange().getValues(), now = new Date(); let removed = 0;
+  for (let i = 1; i < dv.length; i++) {
+    if (String(dv[i][0]) !== pid) continue;
+    let list; try { list = JSON.parse(dv[i][5] || '[]'); } catch (e) { continue; }
+    const left = list.filter(function (s) { return !no[s[0]]; }); if (left.length === list.length) continue;
+    removed += list.length - left.length;
+    dsh.getRange(i + 1, 3, 1, 5).setValues([[left.reduce(function (a, s) { return a + s[3]; }, 0), left.length, left.reduce(function (a, s) { return a + (Number(s[4]) || 0); }, 0), JSON.stringify(left), now]]);
+  }
+  if (removed) hideCache_(pid);
+  return removed;
+}
+// 지난 달 기록실·우리 학교 화면까지 저장본을 지움 → 바로 반영
+function hideCache_(pid) {
+  refreshCache();
+  const info = loadSchools_()[pid], ids = [pid]; if (info && info.canon !== pid) ids.push(info.canon);
+  const keys = []; monthsIn_(dailySheet_().getDataRange().getValues()).concat([month_(today_())]).forEach(function (m) { ids.forEach(function (id) { keys.push('school|' + id + '|' + m); GRADES_.forEach(function (g) { keys.push('school|' + id + '|' + m + '|' + g); }); }); });
+  CacheService.getScriptCache().removeAll(keys);
+}
+// 관리자 화면에서 [보내지 않기]를 저장할 때 바로 부름: { key, hide: [학생키…] }
+function hide_(p) {
+  const key = cleanText_(p.key, 80);
+  if (key.length < 16) throw new Error('학교 키가 올바르지 않습니다.');
+  const pid = publicId_(key), hide = hideClean_(p.hide), lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ssh = schoolsSheet_(), v = ssh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) if (String(v[i][0]) === pid) { const n = hideApply_(pid, ssh, i + 1, hide); clearCache_(); return { publicId: pid, hidden: hide.length, removed: n }; }
+  } finally { lock.releaseLock(); }
+  return { publicId: pid, hidden: hide.length, removed: 0 };   // 아직 보낸 적이 없는 학교 (첫 보고 때 목록이 함께 옴)
 }
 
 // 참여를 끄면 그 학교 자료를 지운다

@@ -35,7 +35,7 @@ def sav(cnt):   # cnt(date) → 그날 횟수 (이 달 1일~오늘만 보냄)
 def bigc(i): return lambda d: big[i][1][2-(today-d).days] if 0<=(today-d).days<=2 and 2-(today-d).days<len(big[i][1]) and nd-2+(2-(today-d).days)>=1 else 0
 jun=sav(lambda d:150); ha=sav(lambda d:120 if d.day%2 else 40); seo=sav(lambda d:99); ga=sav(bigc(0))
 d100_jun=nd; d100_ha=len([d for d in range(1,nd+1) if d%2]); d100_ga=len([c for i,c in enumerate(big[0][1]) if nd-2+i>=1 and c>=100])
-check('수집기 24판 응답', bd.get('v')==24 and isinstance(bd.get('days100'),list) and isinstance(bd.get('savings'),list) and bd.get('saveGoal')==500, bd.get('v'))
+check('수집기 24판 응답', bd.get('v')>=24 and isinstance(bd.get('days100'),list) and isinstance(bd.get('savings'),list) and bd.get('saveGoal')==500, bd.get('v'))
 fd=lambda lst,nm,sch: ([x for x in lst if x['n'].startswith(nm) and x['school'].startswith(sch)] or [None])[0]
 x=fd(bd['days100'],'준','여울'); check('100회 넘게 뛴 날: 준이 %d일'%d100_jun, x and x['d100']==d100_jun, x)
 x=fd(bd['days100'],'하','여울'); check('100회 넘게 뛴 날: 하람(홀수 날만) %d일'%d100_ha, (x is None and d100_ha==0) or (x and x['d100']==d100_ha), x)

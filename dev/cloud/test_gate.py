@@ -57,7 +57,7 @@ with sync_playwright() as p:
         if pg.locator('#jcList [data-n]').count(): pg.click('#jcList [data-n] >> nth=0')
         if cls: pg.fill('#jcCl', cls)
         if gate is not None: pg.fill('#jcGp', gate)
-        pg.fill('#jcPw', PW); pg.fill('#jcPw2', PW); pg.click('#jcMk')
+        pg.fill('#jcPw', PW); pg.fill('#jcPw2', PW); pg.check('#jcAg'); pg.click('#jcMk')
     # ---------- 1. 운영자: 가입 암호 · 학교 목록 ----------
     op = ctx({'uid': 'op1', 'name': '운영자', 'email': 'op@example.com'})
     check('운영자에게만 [가입 관리] 보임', op.locator('#jcCodes').count() == 1)
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     check('없는 학교는 고를 수 없음', t.locator('#jcList [data-n]').count() == 0 and '찾는 학교가 없어요' in t.inner_text('#jcList'))
     check('칸 순서: 학교 찾기 → 가입 코드 → 학급 → (새로 정하는) 공간 비밀번호', t.evaluate("(()=>{const y=(i)=>document.getElementById(i).getBoundingClientRect().top;return y('jcFind')<y('jcGp')&&y('jcGp')<y('jcCl')&&y('jcCl')<y('jcPw')&&document.body.innerText.indexOf('여기부터는 선생님이 새로 정하는 비밀번호예요')>0&&document.body.innerText.indexOf('모든 선생님이 같은 코드를 써요')>0})()"))
     t.fill('#jcFind', ''); t.set_viewport_size({'width': 430, 'height': 900}); t.screenshot(path='/tmp/gate_form.png', full_page=True); t.set_viewport_size({'width': 1100, 'height': 900})   # 화면 확인용 그림
-    t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.fill('#jcGp', GATE); t.click('#jcMk'); t.wait_for_timeout(400)
+    t.fill('#jcPw', PW); t.fill('#jcPw2', PW); t.fill('#jcGp', GATE); t.check('#jcAg'); t.click('#jcMk'); t.wait_for_timeout(400)
     check('학교를 고르지 않으면 만들지 않음', '골라 주세요' in t.inner_text('#jcM') and not spaces())
     make(t, '햇살', '틀린암호'); t.wait_for_function("document.getElementById('jcM').innerText.length>0")
     check('가입 코드가 틀리면 못 만듦', '가입 코드' in t.inner_text('#jcM') and not spaces(), t.inner_text('#jcM'))
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     # ---------- 6. 운영자는 목록에 없는 이름도 ----------
     op.goto(APP); op.wait_for_selector('#jcNew'); op.click('#jcNew'); op.wait_for_selector('#jcFind')
     check('운영자 화면에는 가입 암호 칸이 없음', op.locator('#jcGp').count() == 0)
-    op.fill('#jcFind', '시험용 학교'); op.fill('#jcPw', PW); op.fill('#jcPw2', PW); op.click('#jcMk'); op.wait_for_selector('#jcRc', timeout=20000)
+    op.fill('#jcFind', '시험용 학교'); op.fill('#jcPw', PW); op.fill('#jcPw2', PW); op.check('#jcAg'); op.click('#jcMk'); op.wait_for_selector('#jcRc', timeout=20000)
     check('운영자는 목록에 없는 이름으로도 공간을 만듦', any(v.get('name') == '시험용 학교' for v in spaces().values()))
     op.check('#jcOk'); op.click('#jcGo'); skipsetup(op); sidO = re.search(r's=([a-z0-9]+)', op.url).group(1)
     op.goto(APP + '?s=' + sidO + '&page=space'); op.wait_for_selector('#jcNmSave'); op.fill('#jcNm', '수원별빛초등학교'); op.click('#jcNmSave'); op.wait_for_function("document.getElementById('jcNmM').innerText.includes('묶였어요')")

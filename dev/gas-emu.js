@@ -47,6 +47,7 @@ function createGas(opts){
     HtmlService: { createHtmlOutput: h => ({ _type: 'html', content: h, setTitle() { return this; }, addMetaTag() { return this; }, getContent() { return this.content; } }) },
     ScriptApp: { getService: () => ({ getUrl: () => opts.selfUrl || 'http://localhost:8890/exec' }) },
     UrlFetchApp: { fetch: (url, o) => {
+      if (opts && opts.onReport && /"fn":"report"/.test((o && o.payload) || '')) { const t = opts.onReport(o.payload); return { getResponseCode: () => 200, getContentText: () => t }; }   // 껍데기가 수집기로 보내는 오늘 기록
       const key = (url.match(/key=([^&]+)/) || [])[1] || '';
       const ok = decodeURIComponent(key).startsWith('AIza');
       if (/models\?/.test(url)) return { getResponseCode: () => ok ? 200 : 400, getContentText: () => JSON.stringify(ok ? { models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }] } : { error: { message: 'API key not valid' } }) };
