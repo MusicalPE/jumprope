@@ -760,6 +760,102 @@
 .jc-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none;font-size:.82em;font-weight:800}.jc-steps li{padding:5px 10px;border-radius:999px;background:var(--bg);color:#94A3B8;border:1px solid var(--line)}.jc-steps li.done{color:#15803D;background:#DCFCE7;border-color:#BBF7D0}.jc-steps li.now{color:#fff;background:var(--coral);border-color:var(--coral)}
 .jc-setup textarea{width:100%;min-height:150px;font-family:inherit;font-size:.95em;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}.jc-setup .jc-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:18px}.jc-setup h2{margin:0 0 6px}
 .jc-setup .jc-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}.jc-setup .jc-opt input[type=checkbox]{margin-top:4px;flex:0 0 auto}.jc-setup .jc-opt b{display:block}.jc-setup .jc-opt span{font-size:.88em;color:#64748B}
+/* ---- 휴대폰 화면: 아래 단추 다섯 칸 (2.18.1) — 메인·학생 기록 조회에서만(.mtab). 760px 보다 넓으면 예전 화면 그대로 ---- */
+.mbar,.mseg,.mme,.mmore,.msum,.mje{display:none}
+@media (max-width:760px){
+ body.has-mbar{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+ body.has-mbar .dev-credit{display:none!important}
+ .mtab.container{padding:12px 14px 20px}
+ .mtab:not(.m-more)~p.jc-noprint{display:none!important}.mtab.m-more~p.jc-noprint{margin:0 0 14px!important}
+ .mtab .topbar{padding:8px 12px;margin-bottom:12px;flex-wrap:nowrap}
+ .mtab .topbar-nav>*:not(.jrhelp-btn){display:none!important}
+ .mtab .topbar .jrhelp-btn{margin:0;font-size:0;padding:6px;min-width:0;width:auto}.mtab .topbar-nav{width:auto!important}
+ .mtab [data-m]{display:none!important}
+ .mtab.m-home [data-m=home]:not([style*="none"]),.mtab.m-cls.s-chart [data-m=chart],.mtab.m-cls.s-trip [data-m=trip]:not([style*="none"]),.mtab.m-cls.s-pend [data-m=pend],.mtab.m-run [data-m=run]{display:block!important}
+ .mtab.m-home .stat-grid[data-m=home]{display:grid!important}
+ .mtab.m-cls .mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--line-2);border-radius:14px;padding:4px;margin-bottom:12px}
+ .mtab .mseg button{background:none;box-shadow:none;color:var(--muted);font:inherit;font-weight:700;font-size:14px;padding:9px 0;border-radius:11px;border:0}
+ .mtab .mseg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(17,24,39,.12)}
+ .mtab.m-me .mme,.mtab.m-more .mmore{display:block}
+ .mtab .hero{padding:16px!important;margin-bottom:12px}.mtab .hero h1{font-size:21px;margin:0}.mtab .hero-sub{margin:2px 0 10px}
+ .mtab .lead-row{gap:8px}.mtab .today-lead{display:grid!important;grid-template-columns:1fr auto;align-items:center;padding:10px 14px!important;gap:0 8px}
+ .mtab .today-lead-tag{grid-column:1}.mtab .today-lead-name{grid-column:1;font-size:16px!important}.mtab .today-lead-count{grid-column:2;grid-row:1/3;font-size:15px!important;text-align:right}
+ .mtab .note-panel{margin-bottom:12px}.mtab .stat-grid{gap:10px!important}.mtab .stat-card{padding:12px 14px!important}.mtab .stat-value{font-size:24px!important}
+ .mtab .card,.mtab .dash-chart{margin:0 0 12px!important}
+ /* 뛰기 */
+ .mtab #recordForm .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 4px}
+ .mtab #recordForm .form-row label{min-width:0;font-size:13px;margin:0}
+ .mtab #recordForm .form-row select,.mtab #recordForm .form-row input{width:100%;min-width:0;padding:11px 8px;font-size:15px}
+ .mtab #recordForm .form-row:nth-of-type(1) label:nth-child(3){grid-column:auto}
+ .mtab #recordForm .m-r2{grid-template-columns:1fr 1.25fr}
+ .mtab #recordForm .m-r2 label:nth-child(3){grid-column:1/3}
+ .mtab #recordForm .m-r2 #countInput{font-size:26px;font-weight:800;text-align:center;padding:8px}
+ .mtab .m-act{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;margin-top:10px}
+ .mtab .m-act>button{width:100%;padding:14px 6px!important;font-size:16px!important;margin:0;justify-content:center;white-space:nowrap}
+ .mtab .m-act #bleBtn,.mtab .m-act:has(#cameraBtn[style*='none'])>[type=submit]{grid-column:1/3}
+ .mtab #recordForm .m-who{grid-template-columns:.75fr 1.1fr 1.1fr}.mtab #recordForm .m-who select{font-size:14px;padding:11px 6px}
+ .mtab .pick-row{grid-template-columns:1fr 1fr!important;gap:8px}.mtab .pick-row .pick{padding:8px 4px 10px!important}.mtab .pick small{font-size:11px}.mtab .pick b{font-size:14px}
+ .mtab .pick .new{display:none}
+ .mtab .pick-row:has(#camera2Btn[style*='none']){grid-template-columns:1fr!important}.mtab .pick-row:has(#camera2Btn[style*='none']) .pick:not([style*='none']){display:grid!important;grid-template-columns:96px 1fr;text-align:left;justify-items:start;padding:8px 12px!important;column-gap:10px}.mtab .pick-row:has(#camera2Btn[style*='none']) .pick svg{grid-row:1/3}.mtab .pick-row:has(#camera2Btn[style*='none']) .pick small{align-self:start}.mtab .pick-row:has(#camera2Btn[style*='none']) .pick b{align-self:end}
+ .mtab #formMsg:empty{display:none}
+ .mtab.m-sp .jrhelp-row .back-link{display:none}.mtab.m-sp #pageTitle{font-size:20px;margin:0 0 10px}
+ .mtab.m-run .form-hint{display:none!important}
+ .mtab .msum{display:flex;align-items:center;gap:10px;background:var(--coral-tint);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:800;font-size:17px}
+ .mtab .msum small{display:block;font-weight:600;font-size:12.5px;color:var(--muted)}.mtab .msum button{margin-left:auto;background:var(--surface);color:var(--ink-2);border:1px solid var(--line);box-shadow:none;font-size:13px;padding:7px 12px}
+ .mtab.has-me .m-who,.mtab.has-me #meWrap{display:none!important}
+ .mtab.m-run:not(.has-me) .msum{display:none}
+ /* 오늘 입력 */
+ .mtab #pendingTable thead{display:none}.mtab #pendingTable tbody{display:block}
+ .mtab #pendingTable,.mtab .pend-scroll{display:block;max-height:none!important}
+ .mtab #pendingTable tr{display:flex;flex-wrap:wrap;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line-2);position:relative}
+ .mtab #pendingTable td{border:0!important;padding:0!important;font-size:13px;color:var(--muted);white-space:nowrap}
+ .mtab #pendingTable td:nth-child(4){order:-1;width:100%;font-size:16px;font-weight:800;color:var(--ink)}
+ .mtab #pendingTable td:nth-child(1)::after{content:"학년\00a0"}.mtab #pendingTable td:nth-child(2)::after{content:"반\00a0"}.mtab #pendingTable td:nth-child(3)::after{content:"번 ·\00a0"}.mtab #pendingTable td:nth-child(5)::after{content:"\00a0·\00a0"}
+ .mtab #pendingTable td:nth-child(7){position:absolute;right:2px;top:20px;font-size:18px;color:var(--ink)}
+ .mtab .chart-head h1{font-size:17px;margin-bottom:8px}
+ .mtab .chart-filter select{padding:9px 8px;font-size:14px}
+ /* 더보기 */
+ .mtab .mlist button[hidden],.mtab .mlist em[hidden]{display:none!important}.mtab .mlist{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px}
+ .mtab .mlist button{width:100%;background:none;box-shadow:none;text-align:left;border:0;border-radius:0;font:inherit;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid var(--line-2);color:var(--ink);text-decoration:none;font-weight:700;font-size:16px}
+ .mtab .mlist button:last-child{border:0}.mtab .mlist button small{display:block;color:var(--muted);font-weight:500;font-size:13px}.mtab .mlist button::after{content:"";width:8px;height:8px;border:solid #A7AEB8;border-width:2px 2px 0 0;transform:rotate(45deg);flex:none;margin-left:10px}
+ .mtab .mlist em{margin-left:auto;font-style:normal;background:var(--coral);color:#fff;border-radius:99px;font-size:13px;padding:1px 9px}
+ .mtab .mcap{font-size:13px;font-weight:700;color:var(--muted);margin:4px 4px 7px}.mtab .mby{text-align:center;color:var(--muted);font-size:13px}
+ /* 하단바 */
+ .mtab .mbar{display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(17,24,39,.08);padding:8px 10px calc(9px + env(safe-area-inset-bottom,0px))}
+ .mtab .mbar button{border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;margin:0 3px;color:#6B7280;font:inherit;font-size:12px;font-weight:700;border-radius:14px;position:relative}
+ .mtab .mbar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ .mtab .mbar button.on:not(.mid){background:var(--coral-tint);color:var(--coral-dark)}
+ .mtab .mbar .mid{width:68px;height:68px;border-radius:50%;margin:-30px 10px 0;justify-content:center;background:var(--surface);color:var(--coral-dark);border:2.5px solid var(--coral);padding:0;box-shadow:0 6px 16px rgba(242,106,61,.25)}
+ .mtab .mbar .mid.on{background:var(--coral);color:#fff;outline:4px solid var(--coral-tint)}
+ .mtab .mbar .mid svg{width:29px;height:29px}
+ .mtab.m-sp .mseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--line-2);border-radius:14px;padding:4px;margin-bottom:12px}
+ .mtab.m-sp [data-m]{display:none!important}
+ .mtab.m-sp.s-pet [data-m=pet],.mtab.m-sp.s-lv [data-m=lv]:not([style*="none"]),.mtab.m-sp.s-day [data-m=day]{display:block!important}
+ .mtab.m-sp .jrhelp-row{position:absolute;right:14px;top:10px;margin:0}.mtab.m-sp .jrhelp-row .jrhelp-btn{font-size:0;padding:6px}.mtab.m-sp #pageTitle{padding:8px 4px 0}
+ .mtab.m-sp .chart-wrap{height:250px!important;margin-bottom:12px;padding:12px}.mtab #dataArea>.hint{display:none}
+ .mtab.m-sp .bdg small{font-size:11px}
+ .mtab #dailyTable thead{display:none}.mtab #dailyTable,.mtab #dailyTable tbody{display:block}
+ .mtab #dailyTable tr{display:grid;grid-template-columns:1fr auto auto;gap:0 12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line-2)}
+ .mtab #dailyTable td{border:0!important;padding:0!important;white-space:nowrap;font-size:13px}
+ .mtab #dailyTable td:nth-child(2){grid-column:1;grid-row:1;font-size:15.5px;font-weight:800}.mtab #dailyTable td:nth-child(1){grid-column:1;grid-row:2;color:var(--muted);font-weight:500}
+ .mtab #dailyTable td:nth-child(3){grid-column:2;grid-row:1;font-size:17px;text-align:right}.mtab #dailyTable td:nth-child(4){grid-column:2;grid-row:2;text-align:right;color:var(--muted);font-weight:500}.mtab #dailyTable td:nth-child(4)::before{content:"누적 "}
+ .mtab #dailyTable td:nth-child(5){grid-column:3;grid-row:1/3}.mtab #dailyTable td:nth-child(5) *{white-space:nowrap}
+ .mtab.no-trip .mseg{grid-template-columns:1fr 1fr}.mtab.no-trip .mseg [data-s=trip]{display:none}
+ .mtab.m-sp.no-lv .mseg{grid-template-columns:1fr 1fr}.mtab.m-sp.no-lv .mseg [data-s=lv]{display:none}
+ .mtab .mme p{margin:0 0 10px;color:var(--muted);font-size:14px}.mtab .mme .mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mtab .mme label{font-size:13px;margin:0;min-width:0}.mtab .mme label:nth-child(3){grid-column:1/3}.mtab .mme select{width:100%;min-width:0}.mtab .mme button{width:100%;margin-top:12px}
+ /* 전국 현황판 카드 — 참여 중인 클럽에서만 */
+ .mtab .mje{display:block;margin-bottom:14px;padding:14px;border-radius:18px;background:linear-gradient(135deg,var(--coral-dark),var(--coral));color:#fff;box-shadow:0 6px 18px rgba(17,24,39,.14)}
+ .mtab.mtab .mje.mje[hidden]{display:none!important}
+ .mtab .mje-t{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+ .mtab .mje-t i{flex:none;background:#fff;border-radius:13px;padding:8px 6px;display:flex}.mtab .mje-t img{width:50px;height:34px;display:block}
+ .mtab .mje-t b{display:block;color:#fff;font-size:19px;font-weight:400;line-height:1.25}.mtab .mje-t small{font-size:13.5px;font-weight:600;color:#fff}
+ .mtab .mje-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+ .mtab .mje-b a{background:#fff;color:var(--coral-dark);border-radius:12px;text-align:center;padding:12px 4px;font-weight:800;font-size:15.5px;text-decoration:none}
+ .mtab .dash .mje{padding:9px 12px;margin-bottom:12px}.mtab.m-home .dash .mje[data-m]:not([hidden]){display:flex!important;align-items:center;gap:8px}.mtab .dash .mje-t{flex:1;min-width:0;gap:10px}.mtab .dash .mje-t i{padding:6px 5px}.mtab .dash .mje-t img{width:40px;height:27px}.mtab .dash .mje-t b{font-size:17px}.mtab .dash .mje-t small{font-size:12.5px}
+ .mtab .dash .mje-b{display:block;margin:0}.mtab .dash .mje-b a{display:block;padding:10px 14px;font-size:14px}.mtab .dash .mje-b [data-je=board]{display:none}
+ .mtab .mmore .mje{padding:18px 16px}.mtab .mmore .mje-t img{width:68px;height:46px}.mtab .mmore .mje-t b{font-size:23px}.mtab .mmore .mje-b a{padding:14px 4px}
+}
+@media print{.mbar{display:none!important}body.has-mbar{padding-bottom:0}}
 @media print{.jc-noprint{display:none!important}}
 /* ===== 2026-12 새 디자인 (제미나이 안) — 색·모양만 덧씌움, 기능은 그대로 ===== */
 :root{
@@ -939,7 +1035,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1__vTZLMSWahHYGn47N
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.18.0', requiredShell: 1, latestShell: 14, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.18.1', requiredShell: 1, latestShell: 14, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -961,11 +1057,11 @@ new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
    단추는 화면 틀(template)에 data-help 로 박아 두고, 여기서 한꺼번에 받음. 글자는 화면에 적힌 이름 그대로 */
 const HELP = {
   items: [
-    ['학생 들어오게 하기 (선생님)', ['위쪽 "접속 QR"을 눌러 크게 띄우고, 학생 휴대폰으로 찍게 해요.', '주소가 바뀌지 않으니 한 번 뽑아 둔 QR을 계속 써요. 관리자 메뉴 → "기본 설정"에서 "주소 복사"·"QR 이미지 저장"도 할 수 있어요.']],
-    ['기록 넣기 (학생)', ['"오늘 기록 입력"에서 학년·반·이름과 "줄넘기 종류"를 고르고, "뛴 횟수"를 넣어 "저장"해요.', '하루에 여러 번 넣어도 막지 않아요. 그날 뛴 횟수가 모두 더해져요.', '내 휴대폰이면 "이 기기에 내 이름 기억하기"를 켜 두세요. 다음부터 이름이 골라져 있어요.']],
+    ['학생 들어오게 하기 (선생님)', ['위쪽 "접속 QR"(휴대폰은 아래 "더보기" 안)을 눌러 크게 띄우고, 학생 휴대폰으로 찍게 해요.', '주소가 바뀌지 않으니 한 번 뽑아 둔 QR을 계속 써요. 관리자 메뉴 → "기본 설정"에서 "주소 복사"·"QR 이미지 저장"도 할 수 있어요.']],
+    ['기록 넣기 (학생)', ['"오늘 기록 입력"에서 학년·반·이름과 "줄넘기 종류"를 고르고, "뛴 횟수"를 넣어 "저장"해요.', '하루에 여러 번 넣어도 막지 않아요. 그날 뛴 횟수가 모두 더해져요.', '휴대폰에서는 화면 아래 단추로 옮겨 다녀요. 기록은 가운데 "뛰기"에서 넣어요.', '내 휴대폰이면 "이 기기에 내 이름 기억하기"를 켜 두세요. 다음부터 이름이 골라져 있어요.']],
     ['카메라·스마트 줄넘기로 뛰기 (학생)', ['학년·반·이름·종류를 고른 뒤 "카메라로 뛰기"를 누르면 판정기가 열려요. 뛰고 나서 "끝내고 기록하기"를 누르면 횟수가 들어가요.', '"한 대로 둘이"·"각자 기기로 대결"로 친구와 겨뤄요. "스마트 줄넘기로 뛰기"는 줄넘기를 블루투스로 연결해요.', '단추가 안 보이면 선생님이 관리자 메뉴 → "카메라 판정기"에서 켜요.']],
     ['기록 승인 (선생님)', ['관리자 메뉴 → "기본 설정"에서 "승인 절차"를 켜면, 손으로 넣은 기록이 "기록 승인"에서 기다려요.', '"승인"·"거절"을 하나씩 누르거나 "모두 승인"으로 한꺼번에 승인해요. 그래프에는 승인한 기록만 쌓여요.', '카메라 기록은 승인 없이 바로 반영돼요(스마트 줄넘기는 껍데기 9판부터). "카메라 판정기"에서 승인 대기로 바꿀 수 있어요.']],
-    ['내 기록 보기 (학생)', ['메인 화면 그래프에서 내 막대를 누르거나, "표로 보기"에서 내 이름을 눌러요.', '비밀번호를 넣으면 "날짜별 기록"과 "나의 급수"가 보여요. 따로 정하지 않았으면 1234예요.']],
+    ['내 기록 보기 (학생)', ['메인 화면 그래프에서 내 막대를 누르거나, "표로 보기"에서 내 이름을 눌러요.', '휴대폰에서는 아래 "내 기록"을 누르고 이름을 골라요.', '비밀번호를 넣으면 "날짜별 기록"과 "나의 급수"가 보여요. 따로 정하지 않았으면 1234예요.']],
     ['반이 함께 뛰기 (선생님)', ['관리자 메뉴 → "점프 Live"에서 "점프 라이브 열기 →"를 눌러요. 학생들이 각자 기기로 뛰는 횟수가 선생님 화면에 바둑판으로 모여요.', '끝나면 결과가 승인된 카메라 기록으로 바로 들어가요.']],
     ['급수 · 여행 · 인증서 (선생님)', ['"급수 인증"에서 학생이 선생님 앞에서 성공한 항목을 체크하고 "저장"해요.', '"우리 반 여행"에서 출발 도시를 고르면 1회를 1m로 바꿔 국토 대장정을 떠나요.', '"인증서 · 상장"에서 급수 인증서와 순위 상장을 출력해요.']],
     ['전국 현황판 · 클럽 대결 (선생님)', ['"Jump Earth! 전국"에서 "점퍼스(전국 현황판)에 참여하기"를 켜고 클럽 이름을 넣어요. 한 달 단위로 겨루고 매달 1일에 새로 시작해요.', '참여하면 승인 절차도 함께 켜지고, 승인한 기록만 현황판에 올라가요.', '"클럽 대결"에서 "도전장 올리기"로 다른 클럽과 대결 시간을 잡아요.']],
@@ -977,7 +1073,7 @@ const HELP = {
     ['나의 동물', ['처음에 키울 동물을 하나 골라요. 줄넘기 횟수가 쌓일수록 아기 → 꼬마 → 어린이 → 청소년 → 어른으로 자라요.', '첫 동물은 5,000회를 뛰면 다 자라요. 다 키우면 다음 동물을 고를 수 있고, 다음 동물은 5,000회씩 더 뛰어야 해요(10,000회, 15,000회 …).', '고른 동물은 다른 기기에서 들어와도 그대로예요. 점프 Live 줄넘기 레이싱에서는 내 동물이 달려요.', '말풍선은 이번 주(월요일~일요일)에 뛴 횟수예요. 500회를 채우면 "이번 주 500회 채웠어요!"가 떠요.', '다른 기기에서 열면 키우던 동물을 한 번 다시 골라요. 자란 정도는 그대로예요. 잘못 골랐으면 "동물 다시 고르기"를 눌러요.']],
     ['나의 배지', ['"횟수"는 지금까지 뛴 횟수, "100회 날"은 하루 100회를 넘긴 날 수예요.', '"500회 적금"은 한 주(월요일~일요일)에 500회를 채운 주 수, "연속"은 하루도 빠지지 않고 이어서 뛴 날 수예요.', '회색 배지 아래 "앞으로 ○회"는 그 배지까지 남은 양이에요. "가장 가까운 배지"부터 도전해 보세요.']],
     ['나의 급수', ['지금 급수와 다음에 도전할 급수가 보여요.', '선생님 앞에서 걸리지 않고 성공하면 선생님이 체크해 줘요. (선생님이 급수를 쓰지 않으면 이 칸은 안 보여요.)']],
-    ['그래프와 날짜별 기록', ['그래프는 날짜가 지날수록 쌓인 횟수예요. 줄넘기 종류마다 선 색이 달라요.', '"날짜별 기록"에서 그날 뛴 횟수와 "상태"를 봐요.', '상태가 "대기중"이면 선생님이 아직 확인하지 않은 기록이에요. "승인"이 되어야 동물·배지·그래프에 들어가요.', '기록은 "← 메인으로"로 돌아가 메인 화면에서 넣어요.']]
+    ['그래프와 날짜별 기록', ['그래프는 날짜가 지날수록 쌓인 횟수예요. 줄넘기 종류마다 선 색이 달라요.', '"날짜별 기록"에서 그날 뛴 횟수와 "상태"를 봐요.', '상태가 "대기중"이면 선생님이 아직 확인하지 않은 기록이에요. "승인"이 되어야 동물·배지·그래프에 들어가요.', '기록은 "← 메인으로"로 돌아가 메인 화면에서 넣어요. 휴대폰은 아래 "뛰기"를 눌러요.']]
   ],
   esc: function(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); },
   open: function(from){
@@ -1493,7 +1589,7 @@ function ourLabel(list){
   if (gs.length === 1 && gs[0]) return '우리 ' + gs[0] + '학년';
   return '우리 클럽';
 }
-function applyOurLabel(){ const w = APP.ourLabel || '우리 반'; document.querySelectorAll('[data-our]').forEach(function(el){ el.textContent = el.getAttribute('data-our').replace('{our}', w); }); }
+function applyOurLabel(){ const w = APP.ourLabel || '우리 반'; if (APP.ourLabel) try { sessionStorage.setItem('jr_our|' + APP.shellUrl, w); } catch (e) {} document.querySelectorAll('[data-our]').forEach(function(el){ el.textContent = el.getAttribute('data-our').replace('{our}', w); }); }
 
 /* ===== 우리 반 줄넘기 여행 — 1회 = 1m =====
    국토 대장정 하나: 클럽마다 출발 도시를 고르면, 가장 가까운 큰길 도시로 가서 한 바퀴 돌고 다시 출발 도시로 돌아옴.
@@ -1583,10 +1679,90 @@ function applyTheme(t){
 }
 try { applyTheme(JSON.parse(localStorage.getItem('jr_theme') || 'null')); } catch (e) {}
 
+/* ---- 휴대폰 아래 단추 (2.18.1): 메인·학생 기록 조회 화면에만 붙음. 보이고 숨기는 일은 CSS(.mtab · 760px 이하)가 하고 여기서는 칸 이름만 바꿈 ----
+   처음 열리는 칸: 주소의 &tab= → 이 탭에서 마지막으로 보던 칸 → 이름을 기억한 기기는 [뛰기] → [홈] */
+const MTAB = {
+  TABS: [['home', '홈', '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>'], ['cls', '우리 반', '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>'],
+    ['run', '뛰기', '<path d="M6 9.5C6 25 18 25 18 9.5"/><path d="M6 3v6M18 3v6" stroke-width="4"/>'], ['me', '내 기록', '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-4.300 3.500-6.500 7.500-6.500s6.900 2.200 7.500 6.500"/>'], ['more', '더보기', '<path d="M4 7h16M4 12h16M4 17h16"/>']],
+  mq: window.matchMedia ? window.matchMedia('(max-width: 760px)') : { matches: false },
+  key: function(){ return 'jr_mtab|' + (APP.shellUrl || ''); },
+  me: function(){ try { return JSON.parse(localStorage.getItem('jr_me|' + (APP.shellUrl || '')) || 'null'); } catch (e) { return null; } },
+  last: function(){ try { return sessionStorage.getItem(MTAB.key()) || ''; } catch (e) { return ''; } },
+  bar: function(root, on, pick){
+    const nav = document.createElement('nav'); nav.className = 'mbar'; nav.setAttribute('aria-label', '메뉴');
+    nav.innerHTML = MTAB.TABS.map(function(t){ return '<button type="button" data-t="' + t[0] + '"' + (t[0] === 'run' ? ' class="mid"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg><span' + (t[0] === 'cls' ? ' data-our="{our}"' : '') + '>' + (t[0] === 'cls' ? MTAB.our() : t[1]) + '</span></button>'; }).join('');
+    nav.addEventListener('click', function(e){ const b = e.target.closest('[data-t]'); if (b) pick(b.dataset.t); });
+    root.appendChild(nav); document.body.classList.add('has-mbar'); MTAB.mark(root, on);
+  },
+  our: function(){ let w = ''; try { w = sessionStorage.getItem('jr_our|' + APP.shellUrl) || ''; } catch (e) {} return (APP.ourLabel || w || '우리 반').replace(/[&<>"]/g, ''); },
+  mark: function(root, on){ root.querySelectorAll('.mbar [data-t]').forEach(function(b){ const y = b.dataset.t === on; b.classList.toggle('on', y); if (y) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); },
+  cls: function(root, pre, v){ root.className = root.className.split(/\s+/).filter(function(c){ return c.indexOf(pre) !== 0; }).join(' ') + ' ' + pre + v; },
+  seg: function(root, v){
+    MTAB.cls(root, 's-', v); root.querySelectorAll('.mseg [data-s]').forEach(function(b){ const y = b.dataset.s === v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y ? 'true' : 'false'); });
+    if (MTAB.mq.matches) { window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); }   // 숨어 있던 그래프 크기 맞추기
+  },
+  // 어떤 것이 보이는지(style) 바뀔 때마다 fn
+  watch: function(ids, fn){ const ob = new MutationObserver(fn); ids.forEach(function(id){ const el = document.getElementById(id); if (el) ob.observe(el, { attributes: true, attributeFilter: ['style', 'href'], childList: id === 'statPending' }); }); fn(); },
+  main: function(){
+    const root = document.getElementById('mRoot'), $ = function(id){ return document.getElementById(id); };
+    const go = function(t){
+      if (t === 'me') { const m = MTAB.me(); if (m && m.id) { location.href = APP.base + '&page=student&id=' + encodeURIComponent(m.id); return; } }
+      try { sessionStorage.setItem(MTAB.key(), t); } catch (e) {}
+      root.className = root.className.replace(/(^|\s)m-(home|cls|run|me|more)(?=\s|$)/g, '') + ' m-' + t;
+      MTAB.mark(root, t); if (t === 'me') picks();
+      if (MTAB.mq.matches) { window.scrollTo(0, 0); window.dispatchEvent(new Event('resize')); }
+    };
+    const ok = function(t){ return MTAB.TABS.some(function(x){ return x[0] === t; }) ? t : ''; }, m = MTAB.me();
+    let first = /^\d{4}$/.test(APP.q.join || '') ? 'run' : ok(APP.q.tab) || ok(MTAB.last()) || (m && m.id ? 'run' : 'home');
+    if (first === 'me' && m && m.id) first = 'run';   // 학생 기록 화면에서 [뒤로] 왔을 때 다시 튕기지 않게
+    MTAB.bar(root, first, go);
+    root.querySelector('.mseg').addEventListener('click', function(e){ const b = e.target.closest('[data-s]'); if (b) MTAB.seg(root, b.dataset.s); });
+    // 더보기: 위쪽 단추와 같은 일을 함
+    root.querySelector('.mmore').addEventListener('click', function(e){ const b = e.target.closest('[data-via]'); if (b) $(b.dataset.via).click(); });
+    MTAB.watch(['navApproval', 'statPending'], function(){
+      const on = $('navApproval').style.display !== 'none', n = $('statPending').textContent.trim();
+      $('mApv').hidden = !on; $('mApvN').textContent = n; $('mApvN').hidden = !on || !n || n === '0'; $('mPendSeg').textContent = on ? '승인 대기' : '오늘 입력';
+    });
+    MTAB.watch(['navBoard'], function(){
+      const a = $('navBoard'), on = a.style.display !== 'none' && a.href;
+      root.querySelectorAll('.mje').forEach(function(x){ x.hidden = !on; });
+      if (on) root.querySelectorAll('[data-je]').forEach(function(x){ x.href = x.dataset.je === 'hall' ? a.href.replace('board.html', 'hall.html') : a.href; });
+    });
+    MTAB.watch(['journeyCard', 'levelCard'], function(){
+      const no = $('journeyCard').style.display === 'none' && $('levelCard').style.display === 'none';
+      root.classList.toggle('no-trip', no); if (no && root.classList.contains('s-trip')) MTAB.seg(root, 'chart');
+    });
+    // 내 기록: [뛰기]의 학년·반·이름 고르기를 그대로 비춤
+    const PAIR = [['mG', 'gradeSelect'], ['mC', 'classSelect'], ['mN', 'nameSelect']];
+    const picks = function(){ PAIR.forEach(function(p){ const a = $(p[0]), b = $(p[1]); a.innerHTML = b.innerHTML; a.value = b.value; }); };
+    PAIR.forEach(function(p){ $(p[0]).addEventListener('change', function(){ const b = $(p[1]); b.value = this.value; b.dispatchEvent(new Event('change')); picks(); $('mMsg').textContent = ''; }); });
+    new MutationObserver(function(){ if (root.classList.contains('m-me')) picks(); }).observe($('gradeSelect'), { childList: true });
+    $('mGo').addEventListener('click', function(){ const id = $('mN').value; if (!id) { $('mMsg').textContent = '학년, 반, 이름을 먼저 골라 주세요.'; return; } location.href = APP.base + '&page=student&id=' + encodeURIComponent(id); });
+    // 뛰기: 기억한 이름은 한 줄로 줄여 보여 줌
+    let edit = false;
+    MTAB.who = function(){
+      const n = $('nameSelect'), o = n.value && n.selectedOptions[0], yes = !edit && $('meRemember').checked && !!o;
+      if (yes) $('mWho').textContent = $('gradeSelect').selectedOptions[0].textContent.replace(/학년$/, '') + '학년 ' + $('classSelect').selectedOptions[0].textContent.replace(/반$/, '') + '반 ' + o.textContent.replace(/^\d+번\s*/, '');
+      root.classList.toggle('has-me', yes);
+    };
+    $('mEdit').addEventListener('click', function(){ edit = true; MTAB.who(); });
+    $('nameSelect').addEventListener('change', function(){ if (this.value) edit = false; MTAB.who(); });
+    MTAB.seg(root, 'chart'); go(first);
+  },
+  student: function(){
+    const root = document.getElementById('mRoot');
+    MTAB.bar(root, 'me', function(t){ if (t === 'me') { window.scrollTo(0, 0); return; } location.href = APP.base + '&tab=' + t; });
+    root.querySelector('.mseg').addEventListener('click', function(e){ const b = e.target.closest('[data-s]'); if (b) MTAB.seg(root, b.dataset.s); });
+    MTAB.watch(['myLevelCard'], function(){ root.classList.toggle('no-lv', document.getElementById('myLevelCard').style.display === 'none'); });
+    MTAB.seg(root, 'pet');
+  }
+};
 function render(view){
+  document.body.classList.remove('has-mbar');
   const tpl = document.getElementById('v-' + view) || document.getElementById('v-main');
   const name = tpl.id.slice(2);
   document.getElementById('app').innerHTML = tpl.innerHTML.split('{{BASE}}').join(APP.base).split('{{TOKEN}}').join(encodeURIComponent(APP.q.token || ''));
+  if (MTAB[name] && document.getElementById('mRoot')) MTAB[name]();
   VIEWS[name]();
   document.querySelectorAll('.je-slot, .laurel-slot').forEach(function(el){ if (!el.firstChild) { var h = +el.getAttribute('data-h') || 20; el.innerHTML = '<img src="../img/mark.webp" width="' + Math.round(h * 1.474) + '" height="' + h + '" alt="" style="vertical-align:-4px;margin-right:4px">'; } });   // 현황판·기록실 가는 단추도 앱 아이콘과 같은 그림
 }
@@ -1640,7 +1816,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <div id="app"></div>
 <div class="dev-credit">Made by <b>음악적체육인</b></div>
 <template id="v-main">
-  <div class="container main-wide">
+  <div class="container main-wide mtab m-home s-chart" id="mRoot">
     <header class="topbar">
       <a class="brand" href="{{BASE}}">
         <span class="brand-mark"><img src="../img/app-icon.webp" width="34" height="34" alt=""></span>
@@ -1655,8 +1831,27 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
     </header>
 
+    <div class="mseg" role="group" aria-label="우리 반 화면 고르기"><button type="button" data-s="chart">누적 기록</button><button type="button" data-s="trip">대장정·급수</button><button type="button" data-s="pend" id="mPendSeg">오늘 입력</button></div>
+    <div class="card mme">
+      <h2>내 기록 보기</h2>
+      <p>이름을 고르면 내 동물과 배지, 날짜별 기록을 볼 수 있어요. 비밀번호가 필요해요.</p>
+      <div class="mrow"><label>학년<select id="mG"></select></label><label>반<select id="mC"></select></label><label>이름<select id="mN"></select></label></div>
+      <button type="button" id="mGo">내 기록 열기</button>
+      <p id="mMsg" class="hint" style="margin:8px 0 0"></p>
+    </div>
+    <div class="mmore">
+    <div class="mje" hidden>
+      <a class="mje-t" data-je="board"><i><img src="../img/mark.webp" alt=""></i><span><b class="jn">Jump Earth!</b><small>전국 줄넘기 현황판 · 다른 클럽과 함께 뛰기</small></span></a>
+      <div class="mje-b"><a data-je="board">전국 현황판</a><a data-je="hall">기록실</a></div>
+    </div>
+      <div class="mcap">함께 보기</div>
+      <div class="mlist"><button type="button" data-via="navQr"><span>접속 QR<small>다른 휴대폰으로 찍어서 들어오기</small></span></button><button type="button" data-help><span>사용 안내</span></button></div>
+      <div class="mcap">선생님</div>
+      <div class="mlist"><button type="button" data-via="navApproval" id="mApv" hidden><span>기록 승인<small>학생이 넣은 기록 확인하기</small></span><em id="mApvN" hidden></em></button><button type="button" data-via="navAdmin"><span>관리자 메뉴<small>학생 등록 · 급수 · 상장 · 점프 Live</small></span></button></div>
+      <div class="mby">Made by <b>음악적체육인</b></div>
+    </div>
     <div class="dash"><div class="dash-l">
-    <div class="hero">
+    <div class="hero" data-m="home">
       <h1 data-our="{our} 줄넘기 기록">우리 반 줄넘기 기록</h1>
       <p class="hero-sub" id="clock"></p>
       <div class="lead-row">
@@ -1677,14 +1872,14 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
       </div>
     </div>
-    <div id="duelBans"></div>
+    <div id="duelBans" data-m="home"></div>
 
-    <div class="note-panel">
+    <div class="note-panel" data-m="home">
       <div class="note-eyebrow">오늘의 한마디</div>
       <p class="ai-message" id="aiMessage">문구를 불러오는 중...</p>
     </div>
 
-    <div class="stat-grid">
+    <div class="stat-grid" data-m="home">
       <div class="stat-card">
         <span class="stat-accent" style="background:var(--court)"></span>
         <div class="stat-label">등록 학생</div>
@@ -1707,18 +1902,23 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
     </div>
 
-    <div class="card jr-card" id="journeyCard" style="display:none;"></div>
-    <div class="card" id="levelCard" style="display:none;">
+    <div class="mje" data-m="home" hidden>
+      <a class="mje-t" data-je="board"><i><img src="../img/mark.webp" alt=""></i><span><b class="jn">Jump Earth!</b><small>전국 현황판 보기</small></span></a>
+      <div class="mje-b"><a data-je="board">전국 현황판</a><a data-je="hall">기록실</a></div>
+    </div>
+    <div class="card jr-card" data-m="trip" id="journeyCard" style="display:none;"></div>
+    <div class="card" data-m="trip" id="levelCard" style="display:none;">
       <h2 data-our="{our} 급수">우리 반 급수</h2>
       <div class="lv-dist" id="levelDist"></div>
       <div class="lv-who" id="levelWho" style="display:none;"></div>
     </div>
     </div><div class="dash-r">
 
-    <div class="card">
+    <div class="card" data-m="run">
       <h2>오늘 기록 입력</h2>
       <form id="recordForm">
-        <div class="form-row">
+        <div class="msum"><div><span id="mWho"></span><small>이 기기에 기억한 이름</small></div><button type="button" id="mEdit">바꾸기</button></div>
+        <div class="form-row m-who">
           <label>학년
             <select id="gradeSelect" required><option value="">선택</option></select>
           </label>
@@ -1730,14 +1930,14 @@ document.addEventListener('DOMContentLoaded', function(){
           </label>
         </div>
         <label id="meWrap" class="me-remember" data-tip="내 휴대폰·우리 집 컴퓨터처럼 나 혼자 쓰는 기기에서만 켜요. 다음부터 QR만 찍으면 학년·반·이름이 골라져 있어요. 교실에서 여럿이 같이 쓰는 기기에서는 켜지 마세요."><input type="checkbox" id="meRemember"> 이 기기에 내 이름 기억하기 <span id="meNote" class="hint" style="margin:0"></span></label>
-        <div class="form-row">
+        <div class="form-row m-r2">
           <label>줄넘기 종류
             <select id="typeSelect" required><option value="">불러오는 중...</option></select>
           </label>
           <label>날짜 · 시간 <input type="datetime-local" id="dateTimeInput" required></label>
           <label>뛴 횟수 <input type="number" id="countInput" min="1" required></label>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <div class="m-act" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="submit" data-tip="여러 번 뛰었으면 그때마다 넣어요. 그날 뛴 횟수가 모두 더해집니다.">저장</button>
           <button type="button" id="cameraBtn" class="btn-outline" data-tip="직접 세어 입력하는 대신 학년·반·이름·종류를 고른 뒤 누르면 판정기가 열려요. 뛰고 나서 &quot;끝내고 기록하기&quot;를 누르면 횟수가 자동으로 들어옵니다." style="display:none; padding:10px 16px;">📷 카메라로 뛰기</button>
           <label id="mateWrap" style="display:none; flex-direction:row; align-items:center; gap:8px; margin:0; white-space:nowrap;">같이 뛸 친구 <select id="mateSelect" style="margin:0; width:auto; padding:10px 12px;"><option value="">선택</option></select></label>
@@ -1777,7 +1977,7 @@ document.addEventListener('DOMContentLoaded', function(){
       </div>
     </div>
 
-    <div class="dash-chart">
+    <div class="dash-chart" data-m="chart">
     <div class="chart-head">
       <h1 class="tbl-open" id="chartTitle" role="button" tabindex="0" title="눌러서 이름과 횟수를 표로 보기">학생별 누적 줄넘기 기록 <span class="tbl-chip">표로 보기</span></h1>
       <label class="chart-filter">보기
@@ -1792,7 +1992,7 @@ document.addEventListener('DOMContentLoaded', function(){
     <p class="hint"><span id="chartHintApproval">그래프는 선생님이 승인한 기록만 반영됩니다. </span>색깔은 줄넘기 종류이고, 위의 "보기"에서 한 종류만 골라 볼 수도 있어요. 막대(학생 이름)를 클릭하면 개별 기록 페이지로 이동합니다.</p>
     </div>
 
-    <div class="card dash-pend">
+    <div class="card dash-pend" data-m="pend">
       <h2 id="pendingTitle">오늘 입력된 기록</h2>
       <div class="pend-scroll"><table id="pendingTable">
         <thead><tr><th>학년</th><th>반</th><th>번호</th><th>이름</th><th>종류</th><th>날짜</th><th>횟수</th></tr></thead>
@@ -1807,7 +2007,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 </template>
 <template id="v-student">
-<div class="container">
+<div class="container mtab m-sp s-pet" id="mRoot">
   <div class="jrhelp-row"><a class="back-link" href="{{BASE}}">← 메인으로</a><button type="button" class="jrhelp-btn" data-help="student"><span class="jrhelp-qm" aria-hidden="true">?</span>사용 안내</button></div>
   <h1 id="pageTitle">학생 기록 조회</h1>
 
@@ -1821,14 +2021,15 @@ document.addEventListener('DOMContentLoaded', function(){
   </div>
 
   <div id="dataArea" style="display:none;">
-    <div class="pet-two"><div class="card" id="petCard"></div><div class="card" id="badgeCard"></div></div>
-    <div class="card" id="myLevelCard" style="display:none;">
+    <div class="mseg" role="group" aria-label="내 기록 화면 고르기"><button type="button" data-s="pet">동물·배지</button><button type="button" data-s="day">날짜별 기록</button><button type="button" data-s="lv">급수</button></div>
+    <div class="pet-two" data-m="pet"><div class="card" id="petCard"></div><div class="card" id="badgeCard"></div></div>
+    <div class="card" data-m="lv" id="myLevelCard" style="display:none;">
       <h2>나의 급수</h2>
       <div id="myLevel"></div>
     </div>
-    <div class="chart-wrap"><canvas id="lineChart" height="120"></canvas></div>
+    <div class="chart-wrap" data-m="day"><canvas id="lineChart" height="120"></canvas></div>
 
-    <div class="card">
+    <div class="card" data-m="day">
       <h2>날짜별 기록</h2>
       <table id="dailyTable">
         <thead><tr><th>날짜</th><th>종류</th><th>그날 뛴 횟수</th><th>누적</th><th>상태</th></tr></thead>
@@ -2673,7 +2874,7 @@ const ME = {
   key: function(){ return 'jr_me|' + (APP.shellUrl || ''); },
   get: function(){ try { return JSON.parse(localStorage.getItem(ME.key()) || 'null'); } catch (e) { return null; } },
   set: function(v){ try { if (v) localStorage.setItem(ME.key(), JSON.stringify(v)); else localStorage.removeItem(ME.key()); } catch (e) {} },
-  note: function(t){ const n = document.getElementById('meNote'); if (n) n.textContent = t || ''; },
+  note: function(t){ const n = document.getElementById('meNote'); if (n) n.textContent = t || ''; if (MTAB.who) MTAB.who(); },
   save: function(){
     if (!document.getElementById('meRemember').checked) return;
     const id = document.getElementById('nameSelect').value; if (!id) return;
@@ -3294,7 +3495,8 @@ function render(detail) {
     data: { labels: dates, datasets: datasets },
     options: {
       responsive: true,
-      plugins: { legend: { labels: { font: { family: "'Pretendard', 'Noto Sans KR', sans-serif" } } } },
+      maintainAspectRatio: !MTAB.mq.matches,   // 휴대폰에서는 정한 높이를 채움 (가로세로 비율을 지키면 납작해짐)
+      plugins: { legend: { labels: { boxWidth: MTAB.mq.matches ? 14 : 40, font: { family: "'Pretendard', 'Noto Sans KR', sans-serif" } } } },
       scales: {
         y: { beginAtZero: true, ticks: { font: { family: "'Pretendard', sans-serif" } }, grid: { color: '#EEF0F3' } },
         x: { ticks: { font: { family: "'Pretendard', sans-serif" } }, grid: { display: false } }
@@ -3304,6 +3506,8 @@ function render(detail) {
 
   renderDailyTable(detail.daily);
 }
+
+if (MTAB.mq.addEventListener) MTAB.mq.addEventListener('change', function(){ if (chartInstance) { chartInstance.options.maintainAspectRatio = !MTAB.mq.matches; chartInstance.resize(); chartInstance.update('none'); } });
 
 function renderDailyTable(daily) {
   const tbody = document.querySelector('#dailyTable tbody');

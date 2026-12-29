@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.9.0';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.9.1';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -39,6 +39,7 @@ style.textContent = '.jc-msg{padding:10px 12px;border-radius:10px;margin:10px 0;
   '.jc-pick{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}.jc-pick button{text-align:left;justify-content:flex-start}.admin-nav a.jc-space{display:block!important;white-space:nowrap;flex:0 0 auto}button.jc-danger{background:#fff;color:#DC2626;border:1px solid #FEE2E2;box-shadow:none}button.jc-danger:hover{background:#FEE2E2}' +
   '.jc-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:0;list-style:none;font-size:.82em;font-weight:800}.jc-steps li{padding:5px 10px;border-radius:999px;background:var(--bg);color:#94A3B8;border:1px solid var(--line)}.jc-steps li.done{color:#15803D;background:#DCFCE7;border-color:#BBF7D0}.jc-steps li.now{color:#fff;background:var(--coral);border-color:var(--coral)}' +
   '.jc-setup textarea{width:100%;min-height:150px;font-family:inherit;font-size:.95em;padding:10px;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}.jc-setup .jc-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:18px}.jc-setup h2{margin:0 0 6px}.jc-setup .jc-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}.jc-setup .jc-opt input[type=checkbox]{margin-top:4px;flex:0 0 auto}.jc-setup .jc-opt b{display:block}.jc-setup .jc-opt span{font-size:.88em;color:#64748B}' +
+  '@media (max-width:760px){body.has-mbar .jc-todo{bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}}' +
   '.jc-todo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.14);padding:10px 12px;display:flex;gap:8px;align-items:center;font-weight:800;font-size:.9em;max-width:calc(100vw - 24px)}.jc-todo a{color:var(--coral);white-space:nowrap}.jc-todo button{background:none;border:0;box-shadow:none;color:#94A3B8;padding:4px 6px;font-weight:800;cursor:pointer}@media print{.jc-todo,.jc-noprint{display:none!important}}';
 document.head.appendChild(style);
 

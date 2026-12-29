@@ -1,6 +1,10 @@
 # 점퍼스 클라우드판 전체 시험:  node mockserver.js 띄운 뒤  python3 test_cloud.py
 # 가짜 파이어베이스(규칙 흉내 포함)로, 진짜 점퍼스 화면을 선생님·학생·두 번째 선생님으로 끝까지 밟음
 from playwright.sync_api import sync_playwright
+def runtab(pg):   # 휴대폰에서는 아래 [뛰기] 칸에 입력 칸이 있음 (3.9.1)
+    pg.wait_for_selector('#recordForm', state='attached', timeout=20000)
+    if pg.locator('.mbar').count() and pg.is_visible('.mbar'): pg.click('.mbar [data-t=run]')
+    pg.wait_for_selector('#recordForm', timeout=20000)
 def skipsetup(pg):   # 새 공간은 첫 설정 도우미로 이어짐 → 시험은 메인 화면으로 건너감
     pg.wait_for_selector('.jc-setup, #recordForm', timeout=20000)
     if pg.locator('.jc-setup').count():
@@ -47,7 +51,7 @@ with sync_playwright() as p:
         pg.select_option('#nameSelect', label=name)
         pg.select_option('#typeSelect', kind); pg.fill('#countInput', str(n)); pg.click('#recordForm button[type=submit]'); pg.wait_for_timeout(1800)
     def main(pg):
-        pg.goto(APP + '?s=' + sid); pg.wait_for_selector('#recordForm', timeout=20000); pg.wait_for_timeout(1500)
+        pg.goto(APP + '?s=' + sid); runtab(pg); pg.wait_for_timeout(1500)
     # ---------- 1. 선생님: 로그인 · 공간 만들기 ----------
     tc, t, terr = ctx({'uid': 'teacher1', 'name': '김선생', 'email': 't1@example.com'})
     t.goto(APP); t.wait_for_selector('#jcG'); check('첫 화면(로그인) 맨 아래에 개인정보 처리방침', t.get_attribute('.jc-privacy', 'href') == APP + 'privacy.html'); t.click('#jcG'); t.wait_for_selector('#jcNew')
@@ -83,7 +87,7 @@ with sync_playwright() as p:
     check('새 학교는 승인 절차가 켜져 있음', d['spaces/' + sid + '/meta/pub']['approval'] is True and t.is_visible('#navApproval'))
     # ---------- 4. 학생: QR 로 들어와 기록 ----------
     sc, s, serr = ctx(phone=True)
-    s.goto(link); s.wait_for_selector('#recordForm', timeout=20000); s.wait_for_timeout(1200)
+    s.goto(link); runtab(s); s.wait_for_timeout(1200)
     check('학생 QR → 로그인 없이 메인', s.text_content('#statStudents').strip() == '3', s.text_content('#statStudents'))
     check('주소창에서 열쇠 지움', '#k=' not in s.url)
     s.select_option('#gradeSelect', '4'); s.wait_for_timeout(150); s.select_option('#classSelect', '1'); s.wait_for_timeout(150)
@@ -102,7 +106,7 @@ with sync_playwright() as p:
     check('규칙: 승인 켬일 때 학생이 바로 반영(ok) 못 함', try_js(s, "fb.add('spaces/" + sid + "/inbox'," + ent % (10, 'hand', 'ok', wtok) + ")") == 'permission-denied')
     check('규칙: 쓰기표가 틀리면 못 넣음', try_js(s, "fb.add('spaces/" + sid + "/inbox'," + ent % (10, 'hand', 'wait', 'wrongtoken') + ")") == 'permission-denied')
     check('규칙: 5000 넘는 횟수 못 넣음', try_js(s, "fb.add('spaces/" + sid + "/inbox'," + ent % (6000, 'hand', 'wait', wtok) + ")") == 'permission-denied')
-    s.click('#navAdmin'); s.wait_for_selector('#jcG', timeout=10000)
+    (s.click('.mbar [data-t=more]'), s.click('.mmore [data-via=navAdmin]')); s.wait_for_selector('#jcG', timeout=10000)
     check('학생이 관리자 메뉴를 누르면 구글 로그인 안내 · 개인정보 처리방침', '선생님만' in s.inner_text('#msg') and s.locator('#msg .jc-privacy').count() == 1 and s.locator('#msg .jc-terms').count() == 1)
     # ---------- 5. 선생님: 승인 ----------
     main(t)
@@ -182,7 +186,7 @@ with sync_playwright() as p:
     t2.goto(APP + '?s=' + sid); t2.wait_for_selector('#jcPw')
     check('두 번째 선생님: 열쇠가 바뀌었다는 안내', '열쇠가 바뀌었어요' in t2.inner_text('body'))
     t2.fill('#jcPw', PW); t2.click('#jcGo'); t2.wait_for_selector('#recordForm', timeout=20000)
-    s.goto(link2); s.wait_for_selector('#recordForm'); s.wait_for_timeout(1200)
+    s.goto(link2); runtab(s); s.wait_for_timeout(1200)
     record(s, '4', '1', nm, '모아뛰기', 10)
     check('새 QR 찍으면 다시 됨', '승인 후' in s.text_content('#formMsg'), s.text_content('#formMsg'))
     # ---------- 11. 학교 이름 · 비밀번호 바꾸기 · 새 기기 · 복구 코드 ----------

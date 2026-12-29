@@ -1,6 +1,10 @@
 # 점퍼스 클라우드판 — 점프 Live(수업 방·학생 방) · 전용 라이브 표시 · 공간 삭제 시험
 #   node mockserver.js 띄운 뒤  python3 test_live.py   (옆 폴더에 jumpropelive · jump-rope-checker 저장소가 있어야 함)
 from playwright.sync_api import sync_playwright
+def runtab(pg):   # 휴대폰에서는 아래 [뛰기] 칸에 입력 칸이 있음 (3.9.1)
+    pg.wait_for_selector('#recordForm', state='attached', timeout=20000)
+    if pg.locator('.mbar').count() and pg.is_visible('.mbar'): pg.click('.mbar [data-t=run]')
+    pg.wait_for_selector('#recordForm', timeout=20000)
 def skipsetup(pg):   # 새 공간은 첫 설정 도우미로 이어짐 → 시험은 메인 화면으로 건너감
     pg.wait_for_selector('.jc-setup, #recordForm', timeout=20000)
     if pg.locator('.jc-setup').count():
@@ -42,7 +46,7 @@ with sync_playwright() as p:
     def rpc(pg, fn, args):   # 다리로 부르기 (오류는 글자로)
         return pg.evaluate("([sid,fn,args])=>" + BR + ".then(m=>m.rpc(sid,fn,args)).catch(e=>({__err:String(e.message||e)}))", [sid, fn, args])
     def main(pg):
-        pg.goto(APP + '?s=' + sid); pg.wait_for_selector('#recordForm', timeout=20000); pg.wait_for_timeout(1500)
+        pg.goto(APP + '?s=' + sid); runtab(pg); pg.wait_for_timeout(1500)
     # ---------- 준비: 선생님 · 공간 · 학생 3명 ----------
     tc, t = ctx({'uid': 'teacher1', 'name': '김선생', 'email': 't1@example.com'})
     t.goto(APP); t.wait_for_selector('#jcG'); t.click('#jcG'); t.wait_for_selector('#jcNew')
@@ -61,7 +65,7 @@ with sync_playwright() as p:
 
     # ---------- 1. 거절된 기록이 있어도 학생 QR 입장이 막히지 않음 (0.3.0 의 "QR이 바뀌었어요" 문제) ----------
     sc, s = ctx(phone=True)
-    s.goto(link); s.wait_for_selector('#recordForm', timeout=20000); s.wait_for_timeout(1200)
+    s.goto(link); runtab(s); s.wait_for_timeout(1200)
     s.select_option('#gradeSelect', '4'); s.wait_for_timeout(150); s.select_option('#classSelect', '1'); s.wait_for_timeout(150); s.select_option('#nameSelect', ids['김하늘'])
     s.select_option('#typeSelect', index=1); s.fill('#countInput', '30'); s.click('#recordForm button[type=submit]'); s.wait_for_timeout(1800)
     main(t)
@@ -74,7 +78,7 @@ with sync_playwright() as p:
     before_in, before_deny = n_in(), len(dump()['denies'])
     s2c, s2 = ctx(phone=True)
     s2.goto(link); 
-    try: s2.wait_for_selector('#recordForm', timeout=20000); entered = True
+    try: runtab(s2); entered = True
     except Exception: entered = False
     s2.wait_for_timeout(1500)
     check('거절된 기록이 있는 공간: 새 기기가 QR로 들어감', entered and '문제가 생겼어요' not in s2.inner_text('body'), s2.inner_text('body')[:60].replace('\n', ' '))
@@ -169,7 +173,7 @@ with sync_playwright() as p:
     check('방 현황: 두 사람 이름과 횟수 · 방장 이름', bd.get('ppl') == {'4-1-1': '김하늘', '4-1-2': '박준우'} and sorted((x['name'], x['cnt']) for x in bd['devs']) == [('김하늘', 10), ('박준우', 7)] and bd['host'] == '김하늘' and bd['cap'] == 2, str(bd)[:200])
     rtraw = json.dumps(dump()['rt'], ensure_ascii=False)
     check('학생 방도 서버에는 이름이 암호문으로만', not any(n in rtraw for n in NAMES) and op['room'] in rtraw)
-    s3c, s3 = ctx(phone=True); s3.goto(link); s3.wait_for_selector('#recordForm', timeout=20000); s3.wait_for_timeout(1000)
+    s3c, s3 = ctx(phone=True); s3.goto(link); runtab(s3); s3.wait_for_timeout(1000)
     tcx, urlc = camtok(s3, '이서연')
     full = rpc(s3, 'liteStuJoin', [tcx, op['code']])
     check('1대1 방은 2명까지', '꽉 찼어요' in full.get('__err', ''), str(full)[:80])

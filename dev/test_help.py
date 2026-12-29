@@ -64,7 +64,7 @@ with sync_playwright() as p:
         href=pg.get_attribute('#jrhelpDemo','href'); tgt=pg.get_attribute('#jrhelpDemo','target')
         check(name+' 미리보기 단추: 새 탭 · ?demo', tgt=='_blank' and href=='?demo', href)
         # 다른 팝업(QR) 위에서 Esc → 안내 창만 닫힘
-        pg.keyboard.press('Escape'); pg.click('#navQr'); pg.wait_for_timeout(400)
+        pg.keyboard.press('Escape'); (pg.click('#navQr') if pg.is_visible('#navQr') else (pg.click('.mbar [data-t=more]'), pg.click('.mmore [data-via=navQr]'))); pg.wait_for_timeout(400)
         qr=pg.locator('#qrOverlay').count()
         if qr:
             pg.evaluate("document.querySelector('.topbar-nav .jrhelp-btn').click()"); pg.wait_for_timeout(200)

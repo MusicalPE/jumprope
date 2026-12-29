@@ -1,5 +1,9 @@
 # 점퍼스 3 — 첫 설정 도우미 시험:  node mockserver.js 띄운 뒤  python3 test_setup.py
 from playwright.sync_api import sync_playwright
+def runtab(pg):   # 휴대폰에서는 아래 [뛰기] 칸에 입력 칸이 있음 (3.9.1)
+    pg.wait_for_selector('#recordForm', state='attached', timeout=20000)
+    if pg.locator('.mbar').count() and pg.is_visible('.mbar'): pg.click('.mbar [data-t=run]')
+    pg.wait_for_selector('#recordForm', timeout=20000)
 import json, re, os, urllib.request
 ROOT = 'http://localhost:8891'; APP = ROOT + '/jumprope/cloud/'
 V = os.path.dirname(os.path.abspath(__file__)) + '/../vendor/'
@@ -105,7 +109,7 @@ with sync_playwright() as p:
     check('메인 화면: 학생 3명', t.text_content('#statStudents').strip() == '3')
     # ---------- 8. 도우미로 만든 공간이 제대로 도는지: 학생 QR로 기록 → 선생님 승인 → 현황판 보내기 ----------
     s = b.new_context(viewport={'width': 420, 'height': 860}); s.route(re.compile(r'^https://.*'), route); sp = s.new_page(); sp.set_default_timeout(15000); sp.on('pageerror', lambda e: errs.append(str(e)))
-    sp.goto(link); sp.wait_for_selector('#recordForm', timeout=20000); sp.wait_for_timeout(800)
+    sp.goto(link); runtab(sp); sp.wait_for_timeout(800)
     check('학생 QR로 들어옴 (학생에게는 알림 없음)', sp.text_content('#statStudents').strip() == '3' and sp.locator('.jc-todo').count() == 0)
     sid1 = [x for x in st if x['name'] == '김하늘'][0]['id']
     today = sp.evaluate("new Date(Date.now()+9*3600e3).toISOString().slice(0,10)")
