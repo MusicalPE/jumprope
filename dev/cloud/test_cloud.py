@@ -71,6 +71,13 @@ with sync_playwright() as p:
     check('메인 화면 맨 아래에 개인정보 처리방침', t.evaluate("[...document.querySelectorAll('#app a')].pop().href") == APP + 'privacy.html')
     # ---------- 2. 관리자 메뉴: 비밀번호 없이 통과 · 학생 등록 ----------
     t.click('#navAdmin'); t.wait_for_selector('#adminNav', timeout=15000)
+    # 휴대폰 선생님 화면 (3.9.2)
+    keep_url = t.url; t.set_viewport_size({'width': 390, 'height': 840}); t.goto(re.sub(r'&(g|at)=[a-z]+', '', keep_url) + '&g=set'); t.wait_for_selector('#aList [data-l=space]', timeout=20000)
+    check('휴대폰: 남색 아래 단추 · 설정에 공간 관리', t.is_visible('.abar') and not t.is_visible('.admin-layout'))
+    t.click('#aList [data-l=space]'); t.wait_for_selector('h1:has-text("공간 관리")', timeout=20000); check('공간 관리로', True)
+    t.goto(keep_url); t.wait_for_selector('.abar'); t.click('.abar [data-g=stu]'); t.wait_for_selector('#aSeg'); check('휴대폰: 학생 칸', t.is_visible('.tab-pane.on') and t.inner_text('#aTitle') == '학생')
+    t.click('.abar [data-g=ok]'); t.wait_for_selector('#emptyMsg, #pendingTable tbody tr', state='attached', timeout=20000); t.wait_for_timeout(1500); check('휴대폰: 승인 칸', 'page=approval' in t.url and t.is_visible('#body'))
+    t.set_viewport_size({'width': 1200, 'height': 900}); t.goto(keep_url); t.wait_for_selector('#adminNav', timeout=15000); t.wait_for_timeout(800)
     check('관리자 메뉴: 구글 로그인으로 바로 통과', 'page=admin' in t.url and 'token=' in t.url)
     check('관리자 메뉴에 [공간 관리] 링크', t.locator('#adminNav a.jc-space').count() == 1)
     t.click('#adminNav button[data-tab="register"]'); t.fill('#bulkText', '4\t1\t1\t김하늘\n4\t1\t2\t박준우\n4\t2\t1\t이서연'); t.wait_for_timeout(300); t.click('#bulkAddBtn'); t.wait_for_timeout(2000)

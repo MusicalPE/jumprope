@@ -69,9 +69,9 @@ with sync_playwright() as p:
     tab(g,'more'); check('승인 대기 숫자', g.inner_text('#mApvN').strip()==g.text_content('#statPending').strip()!='0', g.inner_text('#mApvN')); shot(g,'more')
     g.click('#mApv'); g.wait_for_timeout(2500); check('기록 승인 → 로그인', g.is_visible('#pw')); g.fill('#pw','1234'); g.click('#loginForm button'); g.wait_for_timeout(3000)
     if 'page=setup' in g.url: g.goto(BASE+'&page=approval&token='+urllib.parse.quote(tok)); g.wait_for_timeout(2500)   # 비밀번호가 1234 면 첫 설정 도우미로 감
-    check('승인 화면(예전 표 그대로)', g.is_visible('#pendingTable thead') and '55회' in g.inner_text('#pendingTable') and g.locator('.mbar').count()==0)
+    check('승인 화면(선생님 단추)', g.is_visible('.abar') and '55회' in g.inner_text('#pendingTable') and g.locator('.mbar').count()==0)
     g.click('#pendingTable tbody tr:first-child button[data-action="approve"]'); g.wait_for_timeout(2000); check('승인됨', '55회' not in g.inner_text('#pendingTable') or '승인됨' in g.inner_text('#pendingTable'))
-    g.goto(BASE); g.wait_for_timeout(3000); tab(g,'more'); g.click('.mmore [data-via=navAdmin]'); g.wait_for_timeout(2500); check('관리자 메뉴로', g.is_visible('#adminNav'))
+    g.goto(BASE); g.wait_for_timeout(3000); tab(g,'more'); g.click('.mmore [data-via=navAdmin]'); g.wait_for_timeout(2500); check('관리자 메뉴로', 'page=admin' in g.url and g.is_visible('.abar'))
     g.goto(hr[0]); g.wait_for_timeout(1500); check('현황판 열림', 'board.html' in g.url); check('오류 없음', not g.errs, g.errs[:2]); c.close()
     # 넓은 화면은 예전 그대로
     for w,h,n in ((1280,800,'컴퓨터'),(820,1180,'태블릿 세로')):

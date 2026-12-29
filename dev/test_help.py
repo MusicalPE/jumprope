@@ -24,6 +24,7 @@ with sync_playwright() as p:
         ctx=b.new_context(**kw); ctx.route(re.compile(r'https://(cdn\.jsdelivr\.net|fonts\.).*'), route)
         pg=ctx.new_page(); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         for pn,url,where in PAGES:
+            if kw and pn in ('기록 승인','관리자 메뉴'): continue   # 휴대폰 선생님 화면은 [설정] → 사용 안내 (2.18.2, test_atab.py 가 봄)
             pg.goto(url); pg.wait_for_timeout(1800)
             btn=pg.locator(where+' .jrhelp-btn')
             check(name+' '+pn+': 단추 1개', btn.count()==1 and pg.locator('.jrhelp-btn').count()==1)
