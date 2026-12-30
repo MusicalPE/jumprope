@@ -340,7 +340,7 @@
   .badge-pending { background: var(--amber-tint); color: #92400E; } .badge-pending::before { background: var(--amber); }
   .badge-rejected { background: var(--danger-tint); color: #991B1B; } .badge-rejected::before { background: var(--danger); }
 
-  .drag-handle { cursor: grab; text-align: center; color: var(--faint); font-size: 1.2em; user-select: none; }
+  .drag-handle { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; cursor: grab; text-align: center; color: var(--faint); font-size: 1.2em; user-select: none; }
   #studentTable tbody tr.dragging { opacity: 0.4; background: var(--coral-tint); }
   .order-cell { text-align: center; color: var(--coral-dark); font-weight: 800; }
   /* 학생 관리: 반별로 골라 보기 + 한 줄에 한 학생 */
@@ -900,13 +900,14 @@
  .atab [data-tab=students]>.card:first-child>p.hint,.atab [data-tab=levels]>.card:first-child>p.hint:not([id]){display:none}
  .atab .stu-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.atab .stu-bar select,.atab .stu-bar input{width:100%;max-width:none;margin:0;font-size:15px;padding:11px 12px}.atab .stu-bar input{grid-column:1/3}.atab .stu-bar .cnt{grid-column:1/3;order:9}
  .atab [data-tab=students]:has(#recordsPanel[style*="block"])>.card:not(#recordsPanel){display:none!important}
- .atab #studentTable,.atab #studentTable tbody{display:block}.atab #studentTable thead,.atab #studentTable .drag-handle{display:none}
+ .atab #studentTable,.atab #studentTable tbody{display:block}.atab #studentTable thead{display:none}
  .atab #studentTable tbody tr{display:flex;flex-wrap:wrap;align-items:center;height:auto;padding:10px 0;border-bottom:1px solid var(--line-2)}
  .atab #studentTable tbody tr.sep{padding:0}.atab #studentTable tr.sep td{width:100%;padding:5px 10px!important}
  .atab #studentTable tr:not(.sep) td{border:0;padding:0;background:none;font-size:13px;color:var(--muted)}
- .atab #studentTable tr:not(.sep) .order-cell{width:30px;order:1;color:var(--coral-dark);font-weight:800;font-size:14px}
+ .atab #studentTable tr:not(.sep) .drag-handle{order:0;width:38px;height:44px;margin:-4px 0 -4px -8px;font-size:22px;line-height:44px;color:#6B7280}.atab #studentTable tr.dragging{opacity:1;background:var(--coral-tint);border-radius:14px;box-shadow:0 6px 18px rgba(17,24,39,.18);position:relative;z-index:1}
+ .atab #studentTable tr:not(.sep) .order-cell{width:26px;order:1;color:var(--coral-dark);font-weight:800;font-size:14px}
  .atab #studentTable tr:not(.sep) td:nth-child(6){order:2;flex:1 1 90px;min-width:0}.atab #studentTable tr:not(.sep) .acts{order:3}
- .atab #studentTable tr:not(.sep) td:nth-child(3){order:5;margin-left:30px}.atab #studentTable tr:not(.sep) td:nth-child(4),.atab #studentTable tr:not(.sep) td:nth-child(5){order:6}.atab #studentTable tr:not(.sep) td:nth-child(7){order:7;display:none}
+ .atab #studentTable tr:not(.sep) td:nth-child(3){order:5;margin-left:56px}.atab #studentTable tr:not(.sep) td:nth-child(4),.atab #studentTable tr:not(.sep) td:nth-child(5){order:6}.atab #studentTable tr:not(.sep) td:nth-child(7){order:7;display:none}
  .atab #studentTable tr:not(.sep)::after{content:"";order:4;width:100%}
  .atab #studentTable td input{border:0;background:none;box-shadow:none;pointer-events:none;padding:0;color:var(--muted);font-size:13px;height:auto;min-height:0}
  .atab #studentTable tr:not(.sep) td{white-space:nowrap}.atab #studentTable td input{display:inline-block;margin:0}.atab #studentTable td:nth-child(7)::before{content:"새 비밀번호 (바꿀 때만)";display:block;font-size:13px;margin-bottom:4px}
@@ -1106,7 +1107,7 @@ const TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1__vTZLMSWahHYGn47N
 // 넓은 PC 화면(두 칸 배치) — 넘나들면 그래프 비율을 바꿔 다시 그림
 const WIDE_MQ = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
 if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', function(){ if (typeof barChartInstance !== 'undefined' && barChartInstance) { barChartInstance.options.maintainAspectRatio = !WIDE_MQ.matches; barChartInstance.resize(); barChartInstance.update('none'); } });
-const APP = { version: '2.18.2', requiredShell: 1, latestShell: 14, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
+const APP = { version: '2.18.3', requiredShell: 1, latestShell: 14, channel: /\/beta\/?/.test(location.pathname) ? 'beta' : 'stable', club: /\/club\//.test(location.pathname), q: {}, settings: {}, shell: {} };
 new URLSearchParams(location.search).forEach(function(v, k){ APP.q[k] = v; });
 (function(){
   let s = APP.q.s || '';
@@ -3694,7 +3695,12 @@ function msg(text, kind){ const el = $('jcSm'); if (el) el.innerHTML = text ? '<
 function busy(b, on){ if (!b) return; b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = '잠시만요…'; } else if (b.dataset.t) b.textContent = b.dataset.t; }
 function errText(e){ const m = String((e && e.message) || e || ''); return m.indexOf('권한') >= 0 ? '로그인이 끝났어요. 관리자 로그인을 다시 해 주세요.' : (m || '저장하지 못했어요.'); }
 function mark(v){ if (extra.setup === 'done' || (v !== 'done' && Number(v) <= saved)) return Promise.resolve(); saved = v === 'done' ? LAST : Number(v); extra.setup = String(v); return rpc('setExtraSettings', [token, { setup: String(v) }]).catch(function(){}); }
-function go(to){ mark(to >= LAST ? 'done' : to).then(function(){ step(to); }); }
+/* 기다림에는 끝을 둠 (2.18.3): 구글이나 현황판이 답하지 않아도 도우미가 멈추지 않게 */
+function atMost(p, ms, late){ return new Promise(function(ok, no){ const t = setTimeout(function(){ if (late) no(new Error(late)); else ok(null); }, ms); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); no(e); }); }); }
+const LATE = '저장이 오래 걸리고 있어요. 인터넷 연결을 확인하고 한 번 더 누르거나, [나중에 하기]로 넘어가 주세요.';
+let marking = Promise.resolve();   // '어디까지 했는지' 저장. 다음 단계는 길어야 4초만 기다림
+function go(to){ const b = $('jcNext'), k = $('jcSkip'); if (b && !b.disabled) busy(b, true); if (k) k.disabled = true; marking = mark(to >= LAST ? 'done' : to); atMost(marking, 4000).then(function(){ step(to); }); }
+function need(id, text){ const el = $(id); msg(text, 'err'); el.style.borderColor = 'var(--danger)'; el.oninput = function(){ el.style.borderColor = ''; msg(''); }; el.focus(); }
 function frame(n, title, sub, body, nextText, opt){
   opt = opt || {};
   root.innerHTML = '<h1>첫 설정 도우미</h1>' +
@@ -3825,25 +3831,26 @@ function step(n){
       const app = r[1] || {}, nat = NAT.cfg || {}, apOn = !!app.approvalOn, on = NAT.active(), pre = on || (apOn && !nat.key), ct = NAT.contact();
       frame(6, '전국 현황판 Jump Earth!', '여러 클럽이 뛴 횟수를 모아 함께 지구를 도는 현황판이에요.',
         '<label class="jc-opt"><input type="checkbox" id="jcNat"' + (pre ? ' checked' : '') + (apOn ? '' : ' disabled') + '><div><b>참여하기 (권장)</b><span>학생 이름은 김*늘처럼 가려서 보내요. 반·번호와 비밀번호는 보내지 않아요.</span></div></label>' +
-        '<div id="jcNatBox"><label>클럽 이름 <input id="jcNm" maxlength="40" placeholder="시·군 이름 + 클럽 이름 (예: 전주서곡초등학교 · 전주초등학교)" value="' + esc(nat.name || '') + '"></label>' +
+        '<div id="jcNatBox"><label>클럽 이름 <b style="color:var(--danger)">(꼭 넣기)</b> <input id="jcNm" maxlength="40" placeholder="시·군 이름 + 클럽 이름 (예: 전주서곡초등학교 · 전주초등학교)" value="' + esc(nat.name || '') + '"></label>' +
         '<label class="jc-opt"><input type="checkbox" id="jcShow"' + (nat.showName || !on ? ' checked' : '') + '><div><b>클럽 이름 보이기 (권장)</b><span>끄면 이름 없이 숫자만 올라가요.</span></div></label>' +
-        '<div class="jc-row" style="align-items:flex-end;margin-top:10px"><label style="flex:1;min-width:140px;margin:0">담당 지도자 <input id="jcTn" maxlength="30" value="' + esc(ct.teacher || '') + '"></label><label style="flex:2;min-width:200px;margin:0">연락처 (선택) <input id="jcTc" maxlength="80" value="' + esc(ct.contact || '') + '"></label></div><p class="hint">담당 지도자와 연락처는 운영자만 봐요. 현황판에는 나오지 않아요.</p></div>' +
+        '<div class="jc-row" style="align-items:flex-end;margin-top:10px"><label style="flex:1;min-width:140px;margin:0">담당 지도자 <b style="color:var(--danger)">(꼭 넣기)</b> <input id="jcTn" maxlength="30" value="' + esc(ct.teacher || '') + '"></label><label style="flex:2;min-width:200px;margin:0">연락처 (선택) <input id="jcTc" maxlength="80" value="' + esc(ct.contact || '') + '"></label></div><p class="hint">담당 지도자와 연락처는 운영자만 봐요. 현황판에는 나오지 않아요.</p></div>' +
         (apOn ? '' : '<div class="jc-msg jc-warn">승인 절차가 꺼져 있어서 참여할 수 없어요. <a href="#" id="jcBack3">기본 설정으로 돌아가 승인 절차를 켜 주세요.</a></div>'), '저장하고 다음');
       if ($('jcBack3')) $('jcBack3').onclick = function(e){ e.preventDefault(); step(3); };
       const sync = function(){ $('jcNatBox').style.display = $('jcNat').checked ? '' : 'none'; }; $('jcNat').onchange = sync; sync();
       $('jcNext').onclick = function(){ const b = $('jcNext'), want = $('jcNat').checked && apOn, name = NAT.ruleName($('jcNm').value.trim()), tn = $('jcTn').value.trim(), tc = $('jcTc').value.trim();
         if (!want) { if (on) { msg('이미 참여 중이에요. 참여를 끄는 것은 관리자 메뉴 → Jump Earth! 전국에서 해 주세요(끄면 현황판 기록이 지워져요).', 'warn'); $('jcNat').checked = true; sync(); return; } return go(7); }
-        if (!name) { msg('클럽 이름을 넣어 주세요.', 'err'); $('jcNm').focus(); return; }
-        if (!tn) { msg('담당 지도자 이름을 넣어 주세요.', 'err'); $('jcTn').focus(); return; }
-        if (NAT.moved()) { msg('이 시트는 다른 시트에서 복사했거나 새로 배포한 것 같아요. 관리자 메뉴 → Jump Earth! 전국에서 참여 번호를 먼저 정해 주세요.', 'warn'); return; }
+        if (!name) { need('jcNm', '클럽 이름을 넣어 주세요. 참여하지 않으려면 [나중에 하기]를 눌러요.'); return; }
+        if (!tn) { need('jcTn', '담당 지도자 이름을 넣어 주세요. 참여하지 않으려면 [나중에 하기]를 눌러요.'); return; }
+        if (NAT.moved()) { msg('이 시트는 다른 시트에서 복사했거나 새로 배포한 것 같아요. 지금은 [나중에 하기]로 넘어가고, 끝난 뒤 관리자 메뉴 → Jump Earth! 전국에서 참여 번호를 정해 주세요.', 'warn'); return; }
         NAT.contact({ teacher: tn, contact: tc });
         const next = { on: true, key: nat.key || NAT.newKey(), name: name, showName: $('jcShow').checked, shell: NAT.deployId() };
         busy(b, true);
-        rpc('setExtraSettings', [token, { nat: next }]).then(function(r){
+        atMost(atMost(marking, 4000).then(function(){ return rpc('setExtraSettings', [token, { nat: next }]); }), 30000, LATE).then(function(r){
           if (!r || r.ok === false) throw new Error((r && r.message) || '저장하지 못했어요.');
           NAT.cfg = (r.settings && r.settings.nat) || next;
-          return NAT.syncAll(token, true).catch(function(){});   // 처음 보내기 (실패해도 다음 기록 때 다시 보냄)
-        }).then(function(){ go(7); }).catch(function(e){ fail(b, e); }); };
+          NAT.syncAll(token, true).catch(function(){});   // 처음 보내기는 뒤에서 (기다리지 않음. 실패해도 다음 기록 때 다시 보냄)
+          go(7);
+        }).catch(function(e){ fail(b, e); }); };
     });
   }
   return Promise.all([rpc('getAllStudents', [token]), rpc('getAppSettingsPublic'), rpc('getExtraSettingsAdmin', [token])]).then(function(r){
@@ -4723,13 +4730,41 @@ tbodyEl.addEventListener('dragend', function(){
 tbodyEl.addEventListener('dragover', function(e){
   e.preventDefault();
   if (!draggedRow) return;
-  const afterElement = getDragAfterElement_(tbodyEl, e.clientY);
-  if (afterElement == null) {
-    tbodyEl.appendChild(draggedRow);
-  } else {
-    tbodyEl.insertBefore(draggedRow, afterElement);
-  }
+  placeRow(draggedRow, e.clientY);
 });
+// 끌고 있는 줄을 그 높이에 끼움. 학년·반을 골라 본 상태면 보이는 줄 안에서만 움직임 (맨 끝 = 보이는 마지막 줄 뒤)
+function placeRow(row, y) {
+  const after = getDragAfterElement_(tbodyEl, y);
+  if (after) { if (row.nextElementSibling !== after) tbodyEl.insertBefore(row, after); return; }
+  const seen = [...tbodyEl.querySelectorAll('tr:not(.dragging)')].filter(function(r){ return r.style.display !== 'none'; }), last = seen[seen.length - 1];
+  if (last && last.nextElementSibling !== row) last.after(row);
+}
+
+/* ---- 손가락으로 순서 변경 (2.18.3): 휴대폰·태블릿에서 ≡ 를 누른 채 위아래로 끎. 화면 끝에 가까이 가면 저절로 넘어감 ---- */
+(function(){
+  let row = null, pid = null, y = 0, off = 0, before = '', raf = 0;   // off: 잡은 곳과 줄 가운데의 차이
+  const order = function(){ return [...tbodyEl.querySelectorAll('tr')].map(function(r){ return r.dataset.id; }).join(); };
+  const loop = function(){
+    if (!row) return;
+    const low = innerHeight - (document.querySelector('.abar') && MTAB.mq.matches ? 130 : 60), v = y < 80 ? (y - 80) / 5 : y > low ? (y - low) / 5 : 0;
+    if (v) { window.scrollBy(0, Math.max(-14, Math.min(14, v))); placeRow(row, y + off); }
+    raf = requestAnimationFrame(loop);
+  };
+  tbodyEl.addEventListener('pointerdown', function(e){
+    const h = e.target.closest('.drag-handle'); if (!h || e.pointerType === 'mouse' || row) return;
+    e.preventDefault(); row = h.closest('tr'); pid = e.pointerId; y = e.clientY; const bx = row.getBoundingClientRect(); off = bx.top + bx.height / 2 - y; before = order(); row.classList.add('dragging');
+    try { tbodyEl.setPointerCapture(pid); } catch (x) {}
+    raf = requestAnimationFrame(loop);
+  });
+  tbodyEl.addEventListener('pointermove', function(e){ if (!row || e.pointerId !== pid) return; y = e.clientY; placeRow(row, y + off); });
+  const end = function(e){
+    if (!row || e.pointerId !== pid) return;
+    cancelAnimationFrame(raf); row.classList.remove('dragging'); row = null; renumberRows(); if (order() !== before) persistOrder();
+  };
+  tbodyEl.addEventListener('pointerup', end); tbodyEl.addEventListener('pointercancel', end);
+  tbodyEl.addEventListener('dragstart', function(e){ if (row) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   // 길게 눌러 생기는 기본 끌기는 막음
+  tbodyEl.addEventListener('contextmenu', function(e){ if (e.target.closest('.drag-handle')) e.preventDefault(); });
+})();
 
 function getDragAfterElement_(container, y) {
   const rows = [...container.querySelectorAll('tr:not(.dragging)')];
@@ -4751,7 +4786,7 @@ function renumberRows() {
 
 function persistOrder() {
   const ids = [...document.querySelectorAll('#studentTable tbody tr')].map(function(tr){ return tr.dataset.id; });
-  google.script.run.updateStudentOrder(token, ids);
+  google.script.run.withFailureHandler(function(err){ alert('순서를 저장하지 못했어요: ' + String(err)); loadList(); }).updateStudentOrder(token, ids);
 }
 
 document.getElementById('addForm').addEventListener('submit', function(e){

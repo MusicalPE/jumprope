@@ -9,7 +9,7 @@ import { sha256Bytes, Sheet } from './gasfake.js';
 import * as L from './lite.js';
 import { SCHOOL_SEARCH_URL } from '../firebase-config.js';
 
-const CLOUD_VERSION = '3.9.2';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
+const CLOUD_VERSION = '3.9.3';   // 점퍼스 3.0.0 — 화면에는 '클라우드판'이라 하지 않고 점퍼스 3 으로 부름 (시트로 쓰는 2.x 와 구분)
 const APPV = window.APP, SID = APPV.shellUrl || '';
 const BASE = location.origin + location.pathname;
 const $ = (s, r) => (r || document).querySelector(s);
@@ -750,7 +750,8 @@ async function setupPage() {
 }
 async function setupStep(token, n) {
   const mark = (v) => withBook(() => { if (props.JC_SETUP !== 'done' && (v === 'done' || Number(v) > (Number(props.JC_SETUP) || 0))) props.JC_SETUP = String(v); });
-  const go = async (to) => { try { await mark(to >= 8 ? 'done' : to); } catch (e) {} setupStep(token, to); };
+  const atMost = (pr, ms, late) => new Promise((ok, no) => { const t = setTimeout(() => (late ? no(new Error(late)) : ok(null)), ms); pr.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); }); });   // 저장이 답하지 않아도 도우미가 멈추지 않게 (3.9.3)
+  const go = async (to) => { const b = $('#jcNext'), k = $('#jcSkip'); if (b && !b.disabled) busy(b, true); if (k) k.disabled = true; try { await atMost(mark(to >= 8 ? 'done' : to), 4000); } catch (e) {} setupStep(token, to); };
   const frame = (title, sub, body, nextText, skip) => {
     view('<div class="container jc-setup"><h1>첫 설정 도우미 · ' + esc(S.pub.name) + '</h1>' +
       '<ol class="jc-steps jc-noprint">' + SETUP_STEPS.map((t, i) => '<li class="' + (i + 1 < n ? 'done' : i + 1 === n ? 'now' : '') + '">' + (i + 1) + ' ' + esc(t) + '</li>').join('') + '</ol>' +
@@ -845,7 +846,7 @@ async function setupStep(token, n) {
         busy(b, true);
         try {
           const key = nat.key || (crypto.randomUUID ? crypto.randomUUID() : C.randId(32));
-          const r = await call('setExtraSettings', [token, { nat: { on: true, key, name: S.pub.name, showName: $('#jcShow').checked, shell: 'cloud:' + SID } }]);
+          const r = await atMost(call('setExtraSettings', [token, { nat: { on: true, key, name: S.pub.name, showName: $('#jcShow').checked, shell: 'cloud:' + SID } }]), 30000, '저장이 오래 걸리고 있어요. 인터넷 연결을 확인하고 한 번 더 누르거나, [나중에 하기]로 넘어가 주세요.');
           if (r && r.ok === false) throw new Error(r.message || '저장하지 못했어요.');
           go(8);
         } catch (e) { fail(b, e); } };

@@ -35,6 +35,17 @@ with sync_playwright() as p:
     if ck.count(): ck.first.check(); g.click('#lvSave'); g.wait_for_timeout(1500); check('급수 저장', '저장' in g.text_content('#lvMsg') or '했' in g.text_content('#lvMsg'), g.text_content('#lvMsg'))
     # 학생
     tab(g,'stu'); n=g.locator('#studentTable tbody tr:not(.sep)').count(); check('학생 명단', n>0 and vis(g,'#aSeg') and WD(g)<=390, f'{n} {WD(g)}'); shot(g,'a_stu')
+    # 손가락으로 순서 바꾸기 (2.18.3)
+    ids=lambda:g.evaluate("[...document.querySelectorAll('#studentTable tbody tr')].map(r=>r.dataset.id)"); srv=lambda:[x['id'] for x in rpc('getAllStudents',tok)]
+    cd=c.new_cdp_session(g)
+    def finger(sel_from,dy,steps=12):
+        bx=g.locator(sel_from).bounding_box(); x,y=bx['x']+bx['width']/2,bx['y']+bx['height']/2
+        cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for i in range(1,steps+1): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y+dy*i/steps}]}); g.wait_for_timeout(25)
+        shot(g,'a_drag'); cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); g.wait_for_timeout(900)
+    o0=ids(); h1='#studentTable tbody tr:first-child .drag-handle'; g.locator(h1).scroll_into_view_if_needed(); rh=g.locator('#studentTable tbody tr:first-child').bounding_box()['height']
+    finger(h1,rh*2.1); o1=ids(); check('첫 학생을 두 칸 아래로', o1==[o0[1],o0[2],o0[0]]+o0[3:], [o0.index(x) for x in o1]); check('서버에 저장', srv()==o1); check('순 번호 다시 매김', g.inner_text('#studentTable tbody tr:first-child .order-cell')=='1')
+    finger('#studentTable tbody tr:nth-child(3) .drag-handle',-rh*2.4); check('다시 위로', ids()==o0 and srv()==o0)
     r=g.locator(f'#studentTable tr[data-id="{ST["id"]}"]'); check('접힌 줄은 낮고 칸을 못 건드림', r.bounding_box()['height']<80 and not r.locator('.pw').is_visible(), r.bounding_box()['height'])
     r.locator('[data-action=edit]').click(); g.wait_for_timeout(200); check('고치기 → 펼침', r.locator('.pw').is_visible() and r.locator('[data-action=del]').is_visible() and r.locator('[data-action=save]').is_visible()); shot(g,'a_edit')
     r.locator('[data-field=number]').fill('19'); r.locator('[data-action=save]').click(); g.wait_for_timeout(1800); check('번호 고쳐 저장', any(str(x['number'])=='19' for x in rpc('getAllStudentsPublic')))
